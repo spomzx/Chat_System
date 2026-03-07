@@ -1,8 +1,8 @@
-# AI Development Rules
+# AI Agent Instructions
 
-Project: Chat_System
+Project Name: Chat_System
 
-Tech Stack
+Language
 - Node.js
 - Express
 - SQLite
@@ -11,19 +11,19 @@ Main Entry
 server.js
 
 Project Structure
-/src        backend API
-/public     frontend
-/dist       build files
+/src        Backend API
+/public     Frontend
+/dist       Build files
 
-Rules
+Development Rules
 1. Always keep the project runnable
-2. Do not modify node_modules
-3. Do not modify package-lock.json unless necessary
-4. Keep code modular
-5. Follow existing coding style
+2. Avoid breaking existing APIs
+3. Do not modify node_modules
+4. Use modular code structure
+5. Write clear functions
 
-Git Workflow
-After modifying code run:
+Git Rules
+After modifying code always run:
 
 git add .
 git commit -m "AI update"

@@ -3,16 +3,16 @@
 Backend
 Node.js + Express
 
-Entry Point
+Entry
 server.js
 
 Folders
 
 /src
-Backend API logic
+Backend logic
 
 /public
-Frontend static files
+Frontend static
 
 /dist
 Build output
@@ -20,15 +20,13 @@ Build output
 Database
 SQLite
 
-File
+Database File
 chat_system.db
 
-Main Flow
+Flow
 
 Client
 ↓
-Express Server
-↓
-API
+Express API
 ↓
 SQLite Database
