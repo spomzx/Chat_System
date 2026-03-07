@@ -1,29 +1,25 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
-import { Message } from '../message/message.entity';
+import { Entity, Column, PrimaryColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
-@Entity()
+@Entity('conversation')
 export class Conversation {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryColumn('varchar')
   id: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   storeId: string;
-
-  @Column({ nullable: true })
-  countrySource?: string;
 
   @Column({ type: 'text', nullable: true })
   claimedBy: string | null;
 
-  @Column({ default: 0 })
+  @Column({ type: 'integer', default: 0 })
   unreadCount: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'datetime' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'datetime' })
   updatedAt: Date;
 
-  @OneToMany(() => Message, message => message.conversation)
-  messages: Message[];
+  @Column({ type: 'varchar', nullable: true })
+  countrySource: string;
 }

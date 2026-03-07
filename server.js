@@ -6,6 +6,8 @@ require('dotenv').config();
 
 const pino = require('pino');
 const logger = pino({ level: 'info' });
+
+const app = express();
 app.use(require('pino-http')({ logger }));
 
 // ⚠️ 兜底：重写 console.* 为 logger.*
@@ -13,7 +15,6 @@ console.log = (...args) => logger.info({ event: 'console.log', args });
 console.warn = (...args) => logger.warn({ event: 'console.warn', args });
 console.error = (...args) => logger.error({ event: 'console.error', args });
 
-const app = express();
 const server = http.createServer(app);
 const io = socketIo(server);
 

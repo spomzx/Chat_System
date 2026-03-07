@@ -1,5 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn } from 'typeorm';
-import { Conversation } from '../conversation/conversation.entity';
+import { Entity, Column, PrimaryColumn, CreateDateColumn } from 'typeorm';
 
 export enum MessageType {
   IN = 'IN',
@@ -12,29 +11,26 @@ export enum MessageStatus {
   FAILED = 'failed',
 }
 
-@Entity()
+@Entity('message')
 export class Message {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryColumn('varchar')
   id: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   text: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   type: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   channel: string;
 
-  @Column({ default: MessageStatus.PENDING })
+  @Column({ type: 'varchar', default: MessageStatus.PENDING })
   status: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'datetime' })
   createdAt: Date;
 
-  @ManyToOne(() => Conversation, conversation => conversation.messages)
-  conversation: Conversation;
-
-  @Column()
+  @Column({ type: 'varchar' })
   conversationId: string;
 }
