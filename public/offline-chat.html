@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>聊天控制台 - 离线版</title>
+    <link rel="stylesheet" href="chat.css" />
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; background: #f8fafc; color: #1e293b; }
+      .app { display: flex; flex: 1; overflow: hidden; }
+      .side { width: 300px; border-right: 1px solid #e2e8f0; background: white; display: flex; flex-direction: column; }
+      .side-header { padding: 16px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 12px; }
+      .side-body { flex: 1; overflow-y: auto; padding: 8px; }
+      .main { flex: 1; display: flex; flex-direction: column; background: white; }
+      .main-header { padding: 16px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+      .main-body { flex: 1; overflow-y: auto; padding: 16px; }
+      .main-footer { padding: 16px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; }
+      .input { flex: 1; padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 20px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+      .input:focus { border-color: #3b82f6; }
+      .btn { padding: 10px 20px; border: none; border-radius: 20px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 0.2s; }
+      .btn-primary { background: #3b82f6; color: white; }
+      .btn-primary:hover { background: #2563eb; }
+      .btn-secondary { background: #f1f5f9; color: #334155; }
+      .btn-secondary:hover { background: #e2e8f0; }
+      .conv-item { padding: 12px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; transition: background-color 0.2s; }
+      .conv-item:hover { background: #f1f5f9; }
+      .conv-item.active { background: #dbeafe; }
+      .conv-top { display: flex; justify-content: space-between; align-items: center; }
+      .conv-title { font-weight: 500; }
+      .badge { background: #ef4444; color: white; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+      .claimed { color: #10b981; font-size: 12px; }
+      .msg-list { display: flex; flex-direction: column; gap: 12px; }
+      .msg { max-width: 70%; display: flex; flex-direction: column; }
+      .msg.outgoing { align-self: flex-end; }
+      .msg.incoming { align-self: flex-start; }
+      .msg-content { padding: 12px 16px; border-radius: 18px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+      .msg.outgoing .msg-content { background: #3b82f6; color: white; border-bottom-right-radius: 4px; }
+      .msg.incoming .msg-content { background: #e2e8f0; color: #1e293b; border-bottom-left-radius: 4px; }
+      .msg-time { font-size: 12px; color: #94a3b8; margin-top: 4px; align-self: flex-end; }
+      .stats-bar { padding: 8px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 16px; font-size: 14px; }
+      .stats-item { display: flex; align-items: center; gap: 4px; }
+      .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+      .live-dot[data-status="on"] { background: #10b981; }
+      .template-suggestions { position: absolute; bottom: 70px; left: 316px; right: 16px; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); max-height: 200px; overflow-y: auto; z-index: 100; }
+      .template-suggestion-item { padding: 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+      .template-suggestion-item:hover { background: #f1f5f9; }
+      .template-suggestion-item:last-child { border-bottom: none; }
+      .template-name { font-weight: 500; margin-bottom: 4px; }
+      .template-content { font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .channel-stats { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .channel-stat { background: #e2e8f0; color: #334155; padding: 4px 12px; border-radius: 999px; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- 左侧会话列表 -->
+      <div class="side">
+        <div class="side-header">
+          <h2 style="margin: 0; font-size: 16px;">会话列表</h2>
+          <button id="btnRefresh" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">刷新</button>
+        </div>
+        <div id="convList" class="side-body"></div>
+      </div>
+
+      <!-- 右侧聊天区域 -->
+      <div class="main">
+        <div class="main-header">
+          <div>
+            <h2 id="chatTitle" style="margin: 0; font-size: 16px;">聊天</h2>
+            <div id="channelStats" class="channel-stats" style="margin-top: 4px;"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="btnClaim" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">领取</button>
+            <button id="btnRelease" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">释放</button>
+          </div>
+        </div>
+        
+        <div id="statsBar" class="stats-bar">
+          <div class="stats-item">
+            <div id="liveDot" class="live-dot" data-status="on"></div>
+            <span>实时连接</span>
+          </div>
+          <div class="stats-item">
+            <span>今日访问: <strong id="todayVisits">0</strong></span>
+          </div>
+        </div>
+
+        <div id="msgList" class="main-body msg-list"></div>
+        
+        <div style="position: relative;">
+          <div id="templateSuggestions" class="template-suggestions" style="display: none;"></div>
+          <!-- 富文本工具栏 -->
+          <div style="padding: 8px 16px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; background: #f8fafc;">
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="formatText('bold')">B</button>
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px; font-style: italic;" onclick="formatText('italic')">I</button>
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px; text-decoration: underline;" onclick="formatText('underline')">U</button>
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="formatText('insertOrderedList')">1.</button>
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="formatText('insertUnorderedList')">•</button>
+          </div>
+          <!-- 富文本编辑区域 -->
+          <div class="main-footer">
+            <div id="inputText" class="input" contenteditable="true" placeholder="输入消息... (输入关键字触发快捷回复)" style="min-height: 40px; padding-top: 10px; padding-bottom: 10px;"></div>
+            <button id="btnSend" class="btn btn-primary">发送</button>
+            <button id="btnMockIncoming" class="btn btn-secondary" style="padding: 10px 12px; font-size: 12px;">模拟接收</button>
+            <button id="btnMarkRead" class="btn btn-secondary" style="padding: 10px 12px; font-size: 12px;">已读</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 离线版聊天系统
+      (() => {
+        // 本地存储键名
+        const STORAGE_KEYS = {
+          conversations: 'chat_conversations',
+          messages: 'chat_messages',
+          templates: 'chat_templates',
+          stats: 'chat_stats'
+        };
+
+        // DOM 元素
+        const $ = (id) => document.getElementById(id);
+        const els = {
+          statsBar: $('statsBar'),
+          convList: $('convList'),
+          msgList: $('msgList'),
+          chatTitle: $('chatTitle'),
+          inputText: $('inputText'),
+          btnSend: $('btnSend'),
+          btnRefresh: $('btnRefresh'),
+          btnMarkRead: $('btnMarkRead'),
+          btnClaim: $('btnClaim'),
+          btnRelease: $('btnRelease'),
+          templateSuggestions: $('templateSuggestions'),
+          channelStats: $('channelStats'),
+          todayVisits: $('todayVisits')
+        };
+
+        // 状态
+        let state = {
+          activeConversationId: null,
+          templates: []
+        };
+
+        // 工具函数
+        function now() {
+          return new Date().toISOString();
+        }
+
+        function nowHHMMSS() {
+          const d = new Date();
+          const p2 = (n) => String(n).padStart(2, '0');
+          return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+        }
+
+        function escapeHtml(s) {
+          return String(s ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+        }
+
+        // 本地存储操作
+        function getFromStorage(key, defaultValue = []) {
+          try {
+            const value = localStorage.getItem(key);
+            return value ? JSON.parse(value) : defaultValue;
+          } catch (e) {
+            console.error('读取本地存储失败:', e);
+            return defaultValue;
+          }
+        }
+
+        function saveToStorage(key, value) {
+          try {
+            localStorage.setItem(key, JSON.stringify(value));
+          } catch (e) {
+            console.error('保存本地存储失败:', e);
+          }
+        }
+
+        // 初始化数据
+        function initData() {
+          // 初始化会话
+          let conversations = getFromStorage(STORAGE_KEYS.conversations);
+          if (conversations.length === 0) {
+            conversations = [
+              {
+                id: 'conv-001',
+                storeId: 'store-001',
+                updatedAt: now(),
+                unreadCount: 2,
+                claimedBy: 'A01'
+              },
+              {
+                id: 'conv-002',
+                storeId: 'store-002',
+                updatedAt: new Date(Date.now() - 3600000).toISOString(),
+                unreadCount: 0,
+                claimedBy: ''
+              }
+            ];
+            saveToStorage(STORAGE_KEYS.conversations, conversations);
+          }
+
+          // 初始化消息
+          let messages = getFromStorage(STORAGE_KEYS.messages);
+          if (Object.keys(messages).length === 0) {
+            messages = {
+              'conv-001': [
+                {
+                  id: 'msg-001',
+                  text: '你好，我需要帮助',
+                  type: 'IN',
+                  channel: 'tiktok',
+                  createdAt: new Date(Date.now() - 7200000).toISOString(),
+                  status: 'delivered'
+                },
+                {
+                  id: 'msg-002',
+                  text: '您好，有什么可以帮助您的？',
+                  type: 'OUT',
+                  channel: 'tiktok',
+                  createdAt: new Date(Date.now() - 7000000).toISOString(),
+                  status: 'delivered'
+                },
+                {
+                  id: 'msg-003',
+                  text: '我想了解一下产品的配送时间',
+                  type: 'IN',
+                  channel: 'tiktok',
+                  createdAt: new Date(Date.now() - 6800000).toISOString(),
+                  status: 'delivered'
+                }
+              ],
+              'conv-002': [
+                {
+                  id: 'msg-004',
+                  text: 'Hello, I need support',
+                  type: 'IN',
+                  channel: 'shopify',
+                  createdAt: new Date(Date.now() - 3600000).toISOString(),
+                  status: 'delivered'
+                }
+              ]
+            };
+            saveToStorage(STORAGE_KEYS.messages, messages);
+          }
+
+          // 初始化模板
+          let templates = getFromStorage(STORAGE_KEYS.templates);
+          if (templates.length === 0) {
+            templates = [
+              {
+                id: 'template-001',
+                name: '欢迎语',
+                content: '您好，欢迎来到我们的客服中心，有什么可以帮助您的？'
+              },
+              {
+                id: 'template-002',
+                name: '配送时间',
+                content: '我们的标准配送时间是1-3个工作日，具体时间可能会因地区而异。'
+              },
+              {
+                id: 'template-003',
+                name: '退货政策',
+                content: '我们支持7天无理由退货，请确保商品完好无损并保留原始包装。'
+              }
+            ];
+            saveToStorage(STORAGE_KEYS.templates, templates);
+          }
+          state.templates = templates;
+
+          // 初始化统计数据
+          let stats = getFromStorage(STORAGE_KEYS.stats);
+          if (!stats) {
+            stats = {
+              totalUnique: 150,
+              uniqueBySource: {
+                tiktok: 80,
+                shopify: 70
+              },
+              today: {
+                visits: 45,
+                messages: 120
+              }
+            };
+            saveToStorage(STORAGE_KEYS.stats, stats);
+          }
+
+          return { conversations, messages, stats };
+        }
+
+        // 渲染会话列表
+        function renderConversations(conversations) {
+          if (!els.convList) return;
+
+          // 按更新时间排序
+          conversations.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+          els.convList.innerHTML = conversations
+            .map((c) => {
+              const active = c.id === state.activeConversationId ? ' active' : '';
+              const unread = Number(c.unreadCount || 0);
+              const badge = unread > 0 ? `<span class="badge">${unread}</span>` : '';
+              const claimedBy = c.claimedBy || '';
+              return `
+                <div class="conv-item${active}" data-id="${escapeHtml(c.id)}">
+                  <div class="conv-top">
+                    <div class="conv-title">${escapeHtml(c.id)}</div>
+                    <div>${badge}${claimedBy ? ' <span class="claimed">已领取</span>' : ''}</div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          // 添加点击事件
+          els.convList.querySelectorAll('.conv-item').forEach((node) => {
+            node.addEventListener('click', () => {
+              const id = node.getAttribute('data-id');
+              if (!id) return;
+              
+              state.activeConversationId = id;
+              loadActiveConversation();
+              setTitle();
+            });
+          });
+        }
+
+        // 渲染消息
+        function renderMessages(messages) {
+          if (!els.msgList) return;
+
+          els.msgList.innerHTML = messages
+            .map((m) => {
+              const isOutgoing = m.type === 'OUT';
+              return `
+                <div class="msg ${isOutgoing ? 'outgoing' : 'incoming'}">
+                  <div class="msg-content">${m.text}</div>
+                  <div class="msg-time">${new Date(m.createdAt).toLocaleTimeString()}</div>
+                </div>
+              `;
+            })
+            .join('');
+
+          // 滚动到底部
+          els.msgList.scrollTop = els.msgList.scrollHeight;
+        }
+
+        // 渲染统计数据
+        function renderStats(stats) {
+          if (els.todayVisits) {
+            els.todayVisits.textContent = stats.today.visits;
+          }
+
+          if (els.channelStats) {
+            const channelData = [];
+            if (stats.totalUnique > 0) {
+              channelData.push(`Total: ${stats.totalUnique}`);
+            }
+            if (stats.uniqueBySource.tiktok > 0) {
+              channelData.push(`TikTok: ${stats.uniqueBySource.tiktok}`);
+            }
+            if (stats.uniqueBySource.shopify > 0) {
+              channelData.push(`Shopify: ${stats.uniqueBySource.shopify}`);
+            }
+
+            if (channelData.length > 0) {
+              els.channelStats.innerHTML = channelData
+                .map(stat => `<span class="channel-stat">${stat}</span>`)
+                .join('');
+            }
+          }
+        }
+
+        // 加载会话列表
+        function loadConversations() {
+          const { conversations, stats } = initData();
+          renderConversations(conversations);
+          renderStats(stats);
+
+          // 自动选择第一个会话
+          if (!state.activeConversationId && conversations.length > 0) {
+            state.activeConversationId = conversations[0].id;
+            loadActiveConversation();
+          }
+        }
+
+        // 加载当前会话
+        function loadActiveConversation() {
+          const id = state.activeConversationId;
+          if (!id) return;
+
+          const { messages } = initData();
+          const conversationMessages = messages[id] || [];
+          renderMessages(conversationMessages);
+        }
+
+        // 设置标题
+        function setTitle() {
+          if (els.chatTitle) {
+            if (state.activeConversationId) {
+              els.chatTitle.textContent = `聊天 - ${state.activeConversationId}`;
+            } else {
+              els.chatTitle.textContent = '聊天';
+            }
+          }
+        }
+
+        // 发送消息
+        function sendMessage() {
+          const id = state.activeConversationId;
+          if (!id) return alert('请先选择一个会话');
+
+          const text = (els.inputText?.innerHTML || '').trim();
+          if (!text) return;
+
+          // 获取现有消息
+          const { messages } = initData();
+          if (!messages[id]) {
+            messages[id] = [];
+          }
+
+          // 添加新消息
+          const newMessage = {
+            id: `msg-${Date.now()}`,
+            text: text,
+            type: 'OUT',
+            channel: 'tiktok',
+            createdAt: now(),
+            status: 'delivered'
+          };
+          messages[id].push(newMessage);
+
+          // 保存消息
+          saveToStorage(STORAGE_KEYS.messages, messages);
+
+          // 清空输入框
+          if (els.inputText) els.inputText.innerHTML = '';
+
+          // 重新渲染
+          renderMessages(messages[id]);
+
+          // 更新会话的更新时间
+          const { conversations } = initData();
+          const conversation = conversations.find(c => c.id === id);
+          if (conversation) {
+            conversation.updatedAt = now();
+            saveToStorage(STORAGE_KEYS.conversations, conversations);
+            renderConversations(conversations);
+          }
+        }
+
+        // 模拟接收消息
+        function mockIncomingMessage() {
+          const id = state.activeConversationId;
+          if (!id) return alert('请先选择一个会话');
+
+          // 获取现有消息
+          const { messages } = initData();
+          if (!messages[id]) {
+            messages[id] = [];
+          }
+
+          // 添加模拟消息
+          const newMessage = {
+            id: `msg-${Date.now()}`,
+            text: '这是一条模拟的接收消息',
+            type: 'IN',
+            channel: 'tiktok',
+            createdAt: now(),
+            status: 'delivered'
+          };
+          messages[id].push(newMessage);
+
+          // 保存消息
+          saveToStorage(STORAGE_KEYS.messages, messages);
+
+          // 重新渲染
+          renderMessages(messages[id]);
+
+          // 更新会话的更新时间和未读计数
+          const { conversations } = initData();
+          const conversation = conversations.find(c => c.id === id);
+          if (conversation) {
+            conversation.updatedAt = now();
+            conversation.unreadCount = (conversation.unreadCount || 0) + 1;
+            saveToStorage(STORAGE_KEYS.conversations, conversations);
+            renderConversations(conversations);
+          }
+
+          alert('模拟接收消息成功！');
+        }
+
+        // 标记已读
+        function markRead() {
+          const id = state.activeConversationId;
+          if (!id) return;
+
+          // 更新会话的未读计数
+          const { conversations } = initData();
+          const conversation = conversations.find(c => c.id === id);
+          if (conversation) {
+            conversation.unreadCount = 0;
+            saveToStorage(STORAGE_KEYS.conversations, conversations);
+            renderConversations(conversations);
+          }
+        }
+
+        // 领取会话
+        function claimConversation() {
+          const id = state.activeConversationId;
+          if (!id) return alert('请先选择一个会话');
+
+          // 从localStorage获取登录用户信息
+          const user = localStorage.getItem('user');
+          if (!user) return alert('请先登录');
+          
+          try {
+            const userData = JSON.parse(user);
+            const agentId = userData.username;
+
+            // 更新会话的领取状态
+            const { conversations } = initData();
+            const conversation = conversations.find(c => c.id === id);
+            if (conversation) {
+              conversation.claimedBy = agentId;
+              saveToStorage(STORAGE_KEYS.conversations, conversations);
+              renderConversations(conversations);
+            }
+          } catch (error) {
+            console.error('解析用户数据失败:', error);
+            alert('获取用户信息失败');
+          }
+        }
+
+        // 释放会话
+        function releaseConversation() {
+          const id = state.activeConversationId;
+          if (!id) return alert('请先选择一个会话');
+
+          // 更新会话的领取状态
+          const { conversations } = initData();
+          const conversation = conversations.find(c => c.id === id);
+          if (conversation) {
+            conversation.claimedBy = '';
+            saveToStorage(STORAGE_KEYS.conversations, conversations);
+            renderConversations(conversations);
+          }
+        }
+
+        // 处理模板建议
+        function handleInput(event) {
+          const input = event.target;
+          const text = input.value;
+
+          if (text.trim()) {
+            const query = text.toLowerCase();
+            const filteredTemplates = state.templates.filter(template => 
+              template.name.toLowerCase().includes(query) ||
+              template.content.toLowerCase().includes(query)
+            );
+
+            if (filteredTemplates.length > 0) {
+              showTemplateSuggestions(filteredTemplates);
+            } else {
+              hideTemplateSuggestions();
+            }
+          } else {
+            hideTemplateSuggestions();
+          }
+        }
+
+        function showTemplateSuggestions(templates) {
+          if (!els.templateSuggestions) return;
+
+          els.templateSuggestions.innerHTML = templates.map(template => `
+            <div class="template-suggestion-item" data-template-id="${template.id}">
+              <div class="template-name">${template.name}</div>
+              <div class="template-content">${template.content}</div>
+            </div>
+          `).join('');
+
+          els.templateSuggestions.style.display = 'block';
+
+          // 添加点击事件
+          els.templateSuggestions.querySelectorAll('.template-suggestion-item').forEach(item => {
+            item.addEventListener('click', () => {
+              const templateId = item.getAttribute('data-template-id');
+              const template = state.templates.find(t => t.id === templateId);
+              if (template && els.inputText) {
+                els.inputText.value = template.content;
+                hideTemplateSuggestions();
+                els.inputText.focus();
+              }
+            });
+          });
+        }
+
+        function hideTemplateSuggestions() {
+          if (els.templateSuggestions) {
+            els.templateSuggestions.style.display = 'none';
+          }
+        }
+
+        // 富文本格式化函数
+        function formatText(command) {
+          document.execCommand(command, false, null);
+          els.inputText?.focus();
+        }
+
+        // 绑定事件
+        function bindEvents() {
+          els.btnRefresh?.addEventListener('click', loadConversations);
+          els.btnSend?.addEventListener('click', sendMessage);
+          els.inputText?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              sendMessage();
+            }
+          });
+          els.btnMarkRead?.addEventListener('click', markRead);
+          els.btnClaim?.addEventListener('click', claimConversation);
+          els.btnRelease?.addEventListener('click', releaseConversation);
+          els.btnMockIncoming?.addEventListener('click', mockIncomingMessage);
+          els.inputText?.addEventListener('input', handleInput);
+
+          // 点击页面其他地方隐藏模板建议
+          document.addEventListener('click', (event) => {
+            if (els.templateSuggestions && !els.templateSuggestions.contains(event.target) && event.target !== els.inputText) {
+              hideTemplateSuggestions();
+            }
+          });
+        }
+
+        // 初始化
+        function init() {
+          bindEvents();
+          loadConversations();
+          setTitle();
+        }
+
+        // 启动应用
+        init();
+      })();
+    </script>
+  </body>
+</html>

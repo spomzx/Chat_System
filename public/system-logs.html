@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>系统日志</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f5f7fb; color: #1f2937; }
+    .global-header { height:56px; background:#fff; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; justify-content:space-between; padding:0 14px; }
+    .global-left { display:flex; align-items:center; gap:14px; }
+    .global-title { font-size:24px; font-weight:700; color:#111827; }
+    .global-tabs { display:flex; gap:8px; }
+    .global-tab { border:1px solid #dbe1ea; background:#fff; color:#4b5563; border-radius:6px; padding:6px 12px; font-size:13px; cursor:pointer; }
+    .global-tab.active { background:#2563eb; border-color:#2563eb; color:#fff; }
+    .wrap { max-width: 1200px; margin: 16px auto 20px; padding: 0 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .title { font-size: 24px; font-weight: 700; }
+    .actions { display: flex; gap: 8px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    button { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+    .primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .tab.active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { font-size: 13px; border-bottom: 1px solid #f0f0f0; padding: 10px; text-align: left; }
+    th { background: #fafafa; color: #6b7280; font-weight: 600; }
+    .status-ok { color: #16a34a; }
+    .status-err { color: #dc2626; }
+    .muted { color: #6b7280; font-size: 12px; }
+    .empty { padding: 20px; text-align: center; color: #6b7280; }
+    .msg { margin: 10px 0; color: #dc2626; }
+  </style>
+</head>
+<body>
+  <header class="global-header">
+    <div class="global-left">
+      <div class="global-title">客服聊天系统</div>
+      <div class="global-tabs">
+        <button class="global-tab" onclick="window.location.href='chat.html'">会话</button>
+        <button class="global-tab" onclick="window.location.href='orders.html'">订单</button>
+        <button class="global-tab" onclick="window.location.href='auto-reply.html'">自动回复</button>
+        <button class="global-tab" onclick="window.location.href='channel-settings.html'">渠道设置</button>
+        <button class="global-tab" onclick="window.location.href='settings.html'">设置</button>
+        <button class="global-tab active">系统日志</button>
+        <button class="global-tab" onclick="window.location.href='user-management.html'">用户管理</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="top">
+      <div class="title">系统日志</div>
+      <div class="actions">
+        <button id="btnBack">返回聊天</button>
+        <button id="btnRefresh" class="primary">刷新</button>
+      </div>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div class="tabs">
+      <button id="tabUserUsage" class="tab active">普通用户/智能体日志</button>
+      <button id="tabOperation" class="tab">操作日志</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr id="logHeadRow">
+            <th>时间</th>
+            <th>分类</th>
+            <th>行为</th>
+            <th>步骤</th>
+            <th>用户</th>
+            <th>角色</th>
+            <th>请求</th>
+            <th>状态</th>
+            <th>耗时</th>
+            <th>IP</th>
+            <th>详情</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" style="display:none;">暂无日志</div>
+    </div>
+  </div>
+
+  <script>
+      let currentCategory = 'USER_USAGE';
+
+    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:4000';
+
+    function getAuthHeaders() {
+      const token = localStorage.getItem('access_token');
+      if (!token) return {};
+      return { Authorization: `Bearer ${token}` };
+    }
+
+    function setMsg(text) {
+      const el = document.getElementById('msg');
+      if (!el) return;
+      el.textContent = text || '';
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '--';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('zh-CN');
+    }
+
+    function parseDetail(detail) {
+      try {
+        return detail ? JSON.parse(detail) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function describeUserAction(item, detailObj) {
+      const action = String(item.action || '').toLowerCase();
+      const path = String(item.path || '').toLowerCase();
+      const step = String(item.step || '').trim();
+      const stepUpper = step.toUpperCase();
+
+      const stepLabelMap = {
+        REQUESTED: '已提交发送请求',
+        QUEUED: '已进入发送队列',
+        DELIVERED: '已送达客户',
+        FAILED: '发送失败',
+        RECEIVED: '已接收',
+        PERSISTED: '已入库',
+      };
+
+      const stepLabel = stepLabelMap[stepUpper] || step;
+
+      let behavior = '执行了系统操作';
+      if (action === 'outbound_message') {
+        behavior = stepLabel ? `向客户发送消息（${stepLabel}）` : '向客户发送消息';
+      }
+      else if (action === 'inbound_message') {
+        behavior = stepLabel ? `接收客户消息（${stepLabel}）` : '接收客户消息';
+      }
+      else if (action.includes('login') || path.includes('/auth/login')) behavior = '登录了系统';
+      else if (action.includes('logout') || path.includes('/auth/logout')) behavior = '退出了系统';
+      else if ((path.includes('/message/') || path.includes('/conversation/')) && action.includes('send')) behavior = '回复了客户';
+      else if (path.includes('/message/') && action.includes('create')) behavior = '创建了消息';
+      else if (path.includes('/conversation/') && action.includes('read')) behavior = '标记了会话为已读';
+      else if (path.includes('/conversation/') && action.includes('close')) behavior = '关闭了会话';
+      else if (path.includes('/conversation/') && action.includes('claim')) behavior = '接取了会话';
+      else if (path.includes('/conversation/') && action.includes('release')) behavior = '释放了会话';
+      else if (path.includes('/agent/claim')) behavior = '领取了会话';
+      else if (path.includes('/agent/release')) behavior = '释放了会话';
+      else if (path.includes('/translation/translate')) behavior = '进行了翻译操作';
+      else if ((path.includes('/api/orders') || path.includes('/order')) && action.includes('delete')) {
+        const orderId = detailObj?.orderId || detailObj?.order_id || '订单';
+        behavior = `删除了订单 ${orderId}`;
+      }
+      else if ((path.includes('/api/orders') || path.includes('/order')) && action.includes('get')) {
+        const orderId = detailObj?.orderId || detailObj?.order_id || '';
+        behavior = orderId ? `查看了订单 ${orderId}` : '查看了订单信息';
+      }
+      else if (path.includes('/api/coupons') && action.includes('delete')) {
+        const couponId = detailObj?.couponId || detailObj?.coupon_id || '优惠券';
+        behavior = `删除了优惠券 ${couponId}`;
+      }
+      else if (path.includes('/api/coupons') && action.includes('get')) {
+        const couponId = detailObj?.couponId || detailObj?.coupon_id || '';
+        behavior = couponId ? `查看了优惠券 ${couponId}` : '查看了优惠券';
+      }
+      else if (path.includes('/channel') && action.includes('delete')) {
+        const channelName = detailObj?.channelName || detailObj?.channel_name || '渠道';
+        behavior = `删除了${channelName}渠道`;
+      }
+      else if (path.includes('/channel') && (action.includes('update') || action.includes('edit'))) {
+        const channelName = detailObj?.channelName || detailObj?.channel_name || '渠道';
+        behavior = `修改了${channelName}配置`;
+      }
+      else if (path.includes('/channel')) behavior = '调整了渠道设置';
+      else if (path.includes('/template') && action.includes('delete')) {
+        const templateName = detailObj?.templateName || detailObj?.template_name || detailObj?.template || '模板';
+        behavior = `删除了模板 ${templateName}`;
+      }
+      else if (path.includes('/template') && (action.includes('update') || action.includes('edit'))) {
+        const templateName = detailObj?.templateName || detailObj?.template_name || detailObj?.template || '模板';
+        behavior = `编辑了模板 ${templateName}`;
+      }
+      else if (path.includes('/user') && action.includes('delete')) {
+        const userId = detailObj?.userId || detailObj?.user_id || detailObj?.username || '用户';
+        behavior = `删除了用户 ${userId}`;
+      }
+      else if (path.includes('/user') && (action.includes('update') || action.includes('edit'))) {
+        const userId = detailObj?.userId || detailObj?.user_id || detailObj?.username || '用户';
+        behavior = `修改了用户 ${userId}`;
+      }
+      else if (path.includes('/analytics')) behavior = '查看了数据分析';
+      else if (action) behavior = `执行了${action}操作`;
+
+      const extras = [];
+      const conversationId = detailObj?.conversationId || detailObj?.conversation_id;
+      const storeId = detailObj?.storeId || detailObj?.store_id;
+      const reason = detailObj?.reason || detailObj?.refundReason;
+      const amount = detailObj?.amount || detailObj?.totalAmount;
+      
+      if (conversationId && !behavior.includes('订单') && !behavior.includes('优惠')) extras.push(`会话：${conversationId}`);
+      if (storeId) extras.push(`店铺：${storeId}`);
+      if (reason) extras.push(`原因：${reason}`);
+      if (amount) extras.push(`金额：¥${amount}`);
+      if (step && step !== '--' && action !== 'outbound_message' && action !== 'inbound_message') {
+        extras.push(`阶段：${stepLabel}`);
+      }
+
+      if (extras.length) {
+        behavior += `（${extras.join('，')}）`;
+      }
+
+      return behavior;
+    }
+    async function requestJson(path) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
+        headers: {
+          ...getAuthHeaders(),
+        },
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+      }
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          window.location.href = '/auth.html';
+          throw new Error('401 Unauthorized');
+        }
+        throw new Error(data.message || `请求失败(${response.status})`);
+      }
+
+      return data;
+    }
+
+    async function ensureAdmin() {
+      const me = await requestJson('/auth/me');
+      if (!me || !me.isAdmin) {
+        throw new Error('仅管理员可访问系统日志');
+      }
+    }
+
+    async function loadLogs() {
+      setMsg('');
+      const rowsEl = document.getElementById('rows');
+      const headRowEl = document.getElementById('logHeadRow');
+      const emptyEl = document.getElementById('empty');
+      if (!rowsEl || !emptyEl || !headRowEl) return;
+
+      rowsEl.innerHTML = '';
+      emptyEl.style.display = 'none';
+
+      const result = await requestJson(`/logs/recent?limit=300&category=${encodeURIComponent(currentCategory)}`);
+      const items = Array.isArray(result?.items) ? result.items : [];
+
+      if (!items.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      if (currentCategory === 'USER_USAGE') {
+        headRowEl.innerHTML = `
+          <th>时间</th>
+          <th>用户</th>
+          <th>他做了什么</th>
+          <th>结果</th>
+        `;
+
+        rowsEl.innerHTML = items.map((item) => {
+          const status = Number(item.statusCode || 0);
+          const statusClass = status >= 400 ? 'status-err' : 'status-ok';
+          const detailObj = parseDetail(item.detail);
+          const desc = describeUserAction(item, detailObj);
+          const username = item.username || '匿名用户';
+          const resultText = status
+            ? (status >= 400 ? `失败（${status}）` : `成功（${status}）`)
+            : '已记录';
+
+          return `
+            <tr>
+              <td>${fmtTime(item.createdAt)}</td>
+              <td>${username}</td>
+              <td>${desc}</td>
+              <td class="${statusClass}">${resultText}</td>
+            </tr>
+          `;
+        }).join('');
+        return;
+      }
+
+      headRowEl.innerHTML = `
+        <th>时间</th>
+        <th>分类</th>
+        <th>行为</th>
+        <th>步骤</th>
+        <th>用户</th>
+        <th>角色</th>
+        <th>请求</th>
+        <th>状态</th>
+        <th>耗时</th>
+        <th>IP</th>
+        <th>详情</th>
+      `;
+
+      rowsEl.innerHTML = items.map((item) => {
+        const status = Number(item.statusCode || 0);
+        const statusClass = status >= 400 ? 'status-err' : 'status-ok';
+        let detailText = '--';
+        try {
+          const detailObj = item.detail ? JSON.parse(item.detail) : null;
+          if (detailObj && typeof detailObj === 'object') {
+            detailText = Object.entries(detailObj)
+              .slice(0, 4)
+              .map(([k, v]) => `${k}:${String(v)}`)
+              .join(' | ');
+          }
+        } catch {
+          detailText = item.detail || '--';
+        }
+        return `
+          <tr>
+            <td>${fmtTime(item.createdAt)}</td>
+            <td>${item.category || '--'}</td>
+            <td>${item.action || '--'}</td>
+            <td>${item.step || '--'}</td>
+            <td>${item.username || '<span class="muted">匿名</span>'}</td>
+            <td>${item.role || '<span class="muted">--</span>'}</td>
+            <td>${(item.method || '')} ${item.path || ''}</td>
+            <td class="${statusClass}">${status || '--'}</td>
+            <td>${Number(item.durationMs || 0)}ms</td>
+            <td>${item.ip || '<span class="muted">--</span>'}</td>
+            <td>${detailText || '--'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setCategory(category) {
+      currentCategory = category;
+      document.getElementById('tabUserUsage')?.classList.toggle('active', category === 'USER_USAGE');
+      document.getElementById('tabOperation')?.classList.toggle('active', category === 'OPERATION');
+      loadLogs().catch((e) => setMsg(e.message || '加载失败'));
+    }
+
+    async function init() {
+      document.getElementById('btnBack')?.addEventListener('click', () => {
+        window.location.href = '/chat.html';
+      });
+      document.getElementById('btnRefresh')?.addEventListener('click', () => {
+        loadLogs().catch((e) => setMsg(e.message || '加载失败'));
+      });
+      document.getElementById('tabUserUsage')?.addEventListener('click', () => setCategory('USER_USAGE'));
+      document.getElementById('tabOperation')?.addEventListener('click', () => setCategory('OPERATION'));
+
+      try {
+        await ensureAdmin();
+        await loadLogs();
+      } catch (e) {
+        setMsg(e.message || '加载失败');
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

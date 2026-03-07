@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>客服聊天系统</title>
+    <link rel="stylesheet" href="chat.css?v=20260306-1" />
+    <script src="chat.js?v=20260306-9" defer></script>
+  </head>
+
+  <body>
+  <div class="app-container">
+    <!-- 顶部导航栏 -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1 class="app-title">客服聊天系统</h1>
+        <div class="header-tabs">
+          <button class="header-tab active" data-tab="chat">会话</button>
+          <button class="header-tab" data-tab="orders" onclick="window.location.href='orders.html'">订单</button>
+          <button class="header-tab" data-tab="auto-reply" onclick="window.location.href='auto-reply.html'">自动回复</button>
+          <button class="header-tab" data-tab="channel-settings" onclick="window.location.href='channel-settings.html'">渠道设置</button>
+          <button class="header-tab" data-tab="settings" onclick="window.location.href='settings.html'">设置</button>
+          <button class="header-tab" data-tab="system-logs" onclick="window.location.href='system-logs.html'">系统日志</button>
+          <button class="header-tab" data-tab="user-management" onclick="window.location.href='user-management.html'">用户管理</button>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="business-shortcuts">
+          <button id="btnAccountSettings" type="button" class="biz-btn" onclick="window.location.assign('settings.html#account')">账户设置</button>
+        </div>
+        <div class="user-info">
+          <span class="user-avatar">👤</span>
+          <span class="user-name" id="userName">客服人员</span>
+          <button id="logoutBtn" class="logout-btn">退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <div class="app-main">
+      <!-- 左侧会话列表 -->
+      <aside class="conversation-sidebar">
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">会话列表</h2>
+          <div class="sidebar-actions">
+            <button id="btnRefresh" class="btn btn-secondary">
+              <span class="btn-icon">🔄</span>
+              <span class="btn-text">刷新</span>
+            </button>
+          </div>
+        </div>
+        <div class="conversation-filter">
+          <button class="filter-btn active" data-filter="all">全部</button>
+          <button id="btnClose" class="filter-btn" type="button">关闭会话</button>
+          <button id="btnRelease" class="filter-btn" type="button">释放会话</button>
+        </div>
+        <div id="convList" class="conv-list"></div>
+      </aside>
+
+      <!-- 中间聊天区域 -->
+      <main class="chat-main">
+        <div class="chat-header">
+          <div class="chat-info">
+            <span id="liveDot" class="live-dot" title="SSE 状态"></span>
+            <h2 id="chatTitle" class="chat-title">选择会话</h2>
+            <span class="chat-status">在线</span>
+          </div>
+        </div>
+        <div id="channelStats" class="channel-stats"></div>
+        <div id="statsBar" class="stats-bar"></div>
+        <div id="msgList" class="msg-list"></div>
+        <div class="composer">
+          <div class="rich-text-editor">
+            <div class="editor-toolbar">
+              <button class="toolbar-btn" data-command="bold" title="加粗"><b>B</b></button>
+              <button class="toolbar-btn" data-command="italic" title="斜体"><i>I</i></button>
+              <button class="toolbar-btn" data-command="underline" title="下划线"><u>U</u></button>
+              <button class="toolbar-btn" data-command="insertOrderedList" title="有序列表"><span>1.</span></button>
+              <button class="toolbar-btn" data-command="insertUnorderedList" title="无序列表"><span>•</span></button>
+              <div class="toolbar-divider"></div>
+              <button class="toolbar-btn emoji-btn" title="表情包">😊</button>
+              <button class="toolbar-btn" title="上传图片">🖼️</button>
+              <button class="toolbar-btn" title="发送文件">📎</button>
+            </div>
+            <div id="emojiPicker" class="emoji-picker"></div>
+            <div id="inputText" class="input rich-text-input" contenteditable="true" placeholder="输入消息... (输入关键字触发快捷回复)"></div>
+            <div id="translationCheckResult" class="translation-check-result" style="display:none;"></div>
+            <div id="templateSuggestions" class="template-suggestions"></div>
+          </div>
+          <div class="composer-actions">
+            <div class="translation-provider-control">
+              <label for="translationProviderSelect">翻译方式</label>
+              <select id="translationProviderSelect" class="translation-provider-select"></select>
+            </div>
+            <button id="btnCheckTranslation" class="btn btn-secondary">翻译检查</button>
+            <button id="btnSend" class="btn btn-primary">
+              <span class="btn-icon">📤</span>
+              <span class="btn-text">发送</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- 右侧信息面板 -->
+      <aside class="info-sidebar">
+        <div class="info-header">
+          <h2 class="info-title">客户信息</h2>
+        </div>
+        <div class="customer-info">
+          <div class="info-item">
+            <label>客户ID:</label>
+            <span id="customerId">--</span>
+          </div>
+          <div class="info-item">
+            <label>来源:</label>
+            <span id="customerSource">--</span>
+          </div>
+          <div class="info-item">
+            <label>国家来源:</label>
+            <span id="customerCountry">--</span>
+          </div>
+          <div class="info-item">
+            <label>首次联系:</label>
+            <span id="firstContact">--</span>
+          </div>
+          <div class="info-item">
+            <label>上次联系:</label>
+            <span id="lastContact">--</span>
+          </div>
+        </div>
+        <div id="satisfactionSection" class="info-section">
+          <h3 class="section-title">服务满意度</h3>
+          <div id="serviceSatisfaction" class="service-satisfaction"></div>
+        </div>
+        <div id="recentOrdersSection" class="info-section">
+          <h3 class="section-title">最近订单</h3>
+          <div id="recentOrders" class="recent-orders"></div>
+        </div>
+        <div id="couponsSection" class="info-section">
+          <h3 class="section-title">优惠券</h3>
+          <div id="availableCoupons" class="available-coupons"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

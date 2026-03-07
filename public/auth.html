@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 400px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 24px;
+            font-size: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 40px 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+        
+        .input-wrapper .password-toggle {
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 40px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #999;
+            font-size: 14px;
+            z-index: 10;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .password-toggle:hover {
+            color: #1890ff;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #40a9ff;
+        }
+        
+        .toggle-form {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 14px;
+        }
+        
+        .toggle-form a {
+            color: #1890ff;
+            text-decoration: none;
+        }
+        
+        .toggle-form a:hover {
+            text-decoration: underline;
+        }
+        
+        .message {
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .success {
+            background-color: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #52c41a;
+        }
+        
+        .error {
+            background-color: #fff2f0;
+            border: 1px solid #ffccc7;
+            color: #f5222d;
+        }
+        
+        .user-info {
+            margin-top: 24px;
+            padding: 20px;
+            background-color: #f6f8fa;
+            border-radius: 4px;
+        }
+        
+        .user-info h2 {
+            margin-top: 0;
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+        
+        .user-details p {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .logout-btn {
+            margin-top: 16px;
+            background-color: #f5222d;
+        }
+        
+        .logout-btn:hover {
+            background-color: #ff4d4f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>登录系统</h1>
+        
+        <!-- 消息提示 -->
+        <div id="message" class="message" style="display: none;"></div>
+        
+        <!-- 登录表单 -->
+        <div id="login-form">
+            <div class="form-group">
+                <label for="login-username">用户名</label>
+                <input type="text" id="login-username" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label for="login-password">密码</label>
+                <div class="input-wrapper">
+                    <input type="password" id="login-password" placeholder="请输入密码">
+                    <button type="button" id="toggle-login-password" class="password-toggle">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <button id="login-btn">登录</button>
+            <div class="toggle-form">
+                还没有账号？ <a href="#" id="show-register">立即注册</a>
+            </div>
+        </div>
+        
+        <!-- 注册表单 -->
+        <div id="register-form" style="display: none;">
+            <div class="form-group">
+                <label for="register-username">用户名</label>
+                <input type="text" id="register-username" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label for="register-password">密码</label>
+                <div class="input-wrapper">
+                    <input type="password" id="register-password" placeholder="请输入密码">
+                    <button type="button" id="toggle-register-password" class="password-toggle">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <button id="register-btn">注册</button>
+            <div class="toggle-form">
+                已有账号？ <a href="#" id="show-login">立即登录</a>
+            </div>
+        </div>
+        
+        <!-- 用户信息 -->
+        <div id="user-info" class="user-info" style="display: none;">
+            <h2>用户信息</h2>
+            <div id="user-details"></div>
+            <button id="logout-btn" class="logout-btn">退出登录</button>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+            ? window.location.origin
+            : 'http://localhost:4000';
+
+        // 元素引用
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const userInfo = document.getElementById('user-info');
+        const message = document.getElementById('message');
+        
+        // 切换表单
+        document.getElementById('show-register').addEventListener('click', function(e) {
+            e.preventDefault();
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'block';
+            userInfo.style.display = 'none';
+        });
+        
+        document.getElementById('show-login').addEventListener('click', function(e) {
+            e.preventDefault();
+            registerForm.style.display = 'none';
+            loginForm.style.display = 'block';
+            userInfo.style.display = 'none';
+        });
+        
+        // 显示消息
+        function showMessage(text, type) {
+            message.textContent = text;
+            message.className = `message ${type}`;
+            message.style.display = 'block';
+            setTimeout(() => {
+                message.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 注册功能
+        document.getElementById('register-btn').addEventListener('click', async function() {
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            
+            if (!username || !password) {
+                showMessage('请填写所有字段', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage('注册成功，请登录', 'success');
+                    registerForm.style.display = 'none';
+                    loginForm.style.display = 'block';
+                } else {
+                    showMessage(data.message || '注册失败', 'error');
+                }
+            } catch (error) {
+                showMessage('服务器错误', 'error');
+                console.error(error);
+            }
+        });
+        
+        // 登录功能
+        document.getElementById('login-btn').addEventListener('click', async function() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                showMessage('请填写所有字段', 'error');
+                return;
+            }
+            
+            try {
+                console.log('发送登录请求:', { username, password });
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                console.log('登录响应状态:', response.status);
+                console.log('登录响应头:', response.headers);
+                
+                // 尝试解析响应数据
+                let data;
+                try {
+                    const responseText = await response.text();
+                    console.log('登录响应文本:', responseText);
+                    data = JSON.parse(responseText);
+                    console.log('登录响应数据:', data);
+                } catch (parseError) {
+                    console.error('解析响应数据失败:', parseError);
+                    data = { message: '服务器响应格式错误' };
+                }
+                
+                if (response.ok) {
+                    if (data && data.user) {
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                        if (data.access_token) {
+                            localStorage.setItem('access_token', data.access_token);
+                        }
+                        window.location.href = '/chat.html';
+                    } else {
+                        showMessage('登录失败: 响应数据格式错误', 'error');
+                        console.error('响应数据缺少必要字段:', data);
+                    }
+                } else {
+                    showMessage(data.message || `登录失败: ${response.status} ${response.statusText}`, 'error');
+                }
+            } catch (error) {
+                showMessage('服务器错误: ' + error.message, 'error');
+                console.error('登录请求错误:', error);
+            }
+        });
+        
+        // 退出登录
+        document.getElementById('logout-btn').addEventListener('click', async function() {
+            try {
+                await fetch(`${API_BASE}/auth/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+            } catch (error) {
+                console.error('退出登录请求失败:', error);
+            }
+            localStorage.removeItem('user');
+            localStorage.removeItem('access_token');
+            userInfo.style.display = 'none';
+            loginForm.style.display = 'block';
+            showMessage('已退出登录', 'success');
+        });
+        
+        // 显示用户信息
+        function showUserInfo(user) {
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'none';
+            userInfo.style.display = 'block';
+            
+            document.getElementById('user-details').innerHTML = `
+                <p><strong>用户名:</strong> ${user.username}</p>
+                <p><strong>用户ID:</strong> ${user.id}</p>
+                <p><strong>管理员:</strong> ${user.isAdmin ? '是' : '否'}</p>
+            `;
+        }
+        
+        // 密码可见性切换功能
+        let loginPasswordTimeout;
+        let registerPasswordTimeout;
+        
+        // 登录密码可见性切换
+        document.getElementById('toggle-login-password').addEventListener('click', function() {
+            const passwordInput = document.getElementById('login-password');
+            const toggleButton = this;
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        <path d="M3 3L13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                `;
+                
+                // 10秒后自动切换回密码模式
+                clearTimeout(loginPasswordTimeout);
+                loginPasswordTimeout = setTimeout(() => {
+                    passwordInput.type = 'password';
+                    toggleButton.innerHTML = `
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        </svg>
+                    `;
+                }, 10000);
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                    </svg>
+                `;
+                clearTimeout(loginPasswordTimeout);
+            }
+        });
+        
+        // 注册密码可见性切换
+        document.getElementById('toggle-register-password').addEventListener('click', function() {
+            const passwordInput = document.getElementById('register-password');
+            const toggleButton = this;
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        <path d="M3 3L13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                `;
+                
+                // 10秒后自动切换回密码模式
+                clearTimeout(registerPasswordTimeout);
+                registerPasswordTimeout = setTimeout(() => {
+                    passwordInput.type = 'password';
+                    toggleButton.innerHTML = `
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                        </svg>
+                    `;
+                }, 10000);
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1ZM8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8C13 10.7614 10.7614 13 8 13ZM8 5C9.65685 5 11 6.34315 11 8C11 9.65685 9.65685 11 8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                    </svg>
+                `;
+                clearTimeout(registerPasswordTimeout);
+            }
+        });
+        
+
+
+        // 页面加载时检查是否已登录
+        window.onload = function() {
+            const user = localStorage.getItem('user');
+            if (user) {
+                showUserInfo(JSON.parse(user));
+            }
+        };
+    </script>
+</body>
+</html>

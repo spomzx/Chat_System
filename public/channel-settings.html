@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>渠道设置</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Microsoft YaHei', sans-serif; background: #f5f7fb; color: #1f2937; }
+    .global-header { height:56px; background:#fff; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; justify-content:space-between; padding:0 14px; }
+    .global-left { display:flex; align-items:center; gap:14px; }
+    .global-title { font-size:24px; font-weight:700; }
+    .global-tabs { display:flex; gap:8px; }
+    .global-tab { border:1px solid #dbe1ea; background:#fff; color:#4b5563; border-radius:6px; padding:6px 12px; font-size:13px; cursor:pointer; }
+    .global-tab.active { background:#2563eb; border-color:#2563eb; color:#fff; }
+    .wrap { max-width: 1100px; margin: 16px auto 24px; padding: 0 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 24px; font-weight: 600; }
+    .sub { color: #6b7280; font-size: 13px; margin-top: 4px; }
+    .btn { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 13px; }
+    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn.danger { background: #ef4444; border-color: #ef4444; color: #fff; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .input, .select { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+    .input { min-width: 190px; }
+    .status { display: inline-block; border-radius: 999px; font-size: 12px; padding: 2px 9px; }
+    .status.connected { background: #dcfce7; color: #166534; }
+    .status.disconnected { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; border-bottom: 1px solid #f1f5f9; padding: 10px 8px; font-size: 14px; }
+    th { color: #64748b; background: #fafafa; font-weight: 600; }
+    .msg { font-size: 13px; color: #ef4444; margin-top: 8px; }
+    .empty { color: #94a3b8; text-align: center; padding: 18px 0; }
+    .help { color: #6b7280; font-size: 13px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <header class="global-header">
+    <div class="global-left">
+      <div class="global-title">客服聊天系统</div>
+      <div class="global-tabs">
+        <button class="global-tab" onclick="window.location.href='chat.html'">会话</button>
+        <button class="global-tab" onclick="window.location.href='orders.html'">订单</button>
+        <button class="global-tab" onclick="window.location.href='auto-reply.html'">自动回复</button>
+        <button class="global-tab active">渠道设置</button>
+        <button class="global-tab" onclick="window.location.href='settings.html'">设置</button>
+        <button class="global-tab" onclick="window.location.href='system-logs.html'">系统日志</button>
+        <button class="global-tab" onclick="window.location.href='user-management.html'">用户管理</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="title">渠道设置</div>
+        <div class="sub">用于绑定 TikTok 店铺及其他电商渠道账号</div>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button id="btnBack" class="btn" type="button">返回会话</button>
+        <button id="btnReload" class="btn" type="button">刷新</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <select id="channelType" class="select">
+          <option value="TikTok">TikTok</option>
+          <option value="Shopee">Shopee</option>
+          <option value="Lazada">Lazada</option>
+          <option value="Shopify">Shopify</option>
+          <option value="Amazon">Amazon</option>
+          <option value="Temu">Temu</option>
+        </select>
+        <input id="storeName" class="input" placeholder="店铺名称（如：TK_MY_001）" />
+        <input id="storeCode" class="input" placeholder="店铺ID / 渠道账号" />
+        <button id="btnAdd" class="btn primary" type="button">新增绑定</button>
+      </div>
+      <div class="help">提示：请先完成登录，当前页面会使用后端接口保存与读取渠道绑定信息。</div>
+      <div id="formMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 120px;">渠道</th>
+            <th style="width: 220px;">店铺名称</th>
+            <th>店铺ID/账号</th>
+            <th style="width: 100px;">状态</th>
+            <th style="width: 210px;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="channelList"></tbody>
+      </table>
+      <div id="listMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:4000';
+
+    const API = {
+      list: `${API_BASE}/channel`,
+      create: `${API_BASE}/channel`,
+      toggle: (id) => `${API_BASE}/channel/${encodeURIComponent(id)}/toggle`,
+      delete: (id) => `${API_BASE}/channel/${encodeURIComponent(id)}`,
+    };
+
+    const state = { list: [] };
+
+    function setMsg(id, text = '', isError = true) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = isError ? '#ef4444' : '#16a34a';
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function getAuthHeaders() {
+      const token = localStorage.getItem('access_token');
+      if (!token) return {};
+      return { Authorization: `Bearer ${token}` };
+    }
+
+    function redirectToLogin() {
+      localStorage.removeItem('user');
+      localStorage.removeItem('access_token');
+      window.location.href = '/auth.html';
+    }
+
+    async function httpJson(url, options = {}) {
+      const mergedHeaders = {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+        ...(options.headers || {}),
+      };
+
+      const response = await fetch(url, {
+        credentials: 'include',
+        headers: mergedHeaders,
+        ...options,
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          redirectToLogin();
+          throw new Error('401 Unauthorized');
+        }
+        const text = await response.text().catch(() => '');
+        throw new Error(`${response.status} ${response.statusText} ${text}`.trim());
+      }
+
+      const ct = response.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        return response.json();
+      }
+      return response.text();
+    }
+
+    async function loadList() {
+      const rows = await httpJson(API.list);
+      state.list = Array.isArray(rows) ? rows : [];
+    }
+
+    function render() {
+      const tbody = document.getElementById('channelList');
+      if (!tbody) return;
+
+      if (!Array.isArray(state.list) || state.list.length === 0) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="5">暂无渠道绑定</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = state.list.map((item) => {
+        const statusClass = item.connected ? 'connected' : 'disconnected';
+        const statusText = item.connected ? '已连接' : '未连接';
+        return `
+          <tr>
+            <td>${escapeHtml(item.channelType)}</td>
+            <td>${escapeHtml(item.storeName)}</td>
+            <td>${escapeHtml(item.storeCode)}</td>
+            <td><span class="status ${statusClass}">${statusText}</span></td>
+            <td>
+              <button class="btn" data-op="toggle" data-id="${item.id}" type="button">${item.connected ? '断开' : '连接'}</button>
+              <button class="btn danger" data-op="delete" data-id="${item.id}" type="button">删除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-op="toggle"]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.getAttribute('data-id') || 0);
+          if (!id) return;
+          try {
+            const updated = await httpJson(API.toggle(id), { method: 'PUT' });
+            const index = state.list.findIndex((x) => Number(x.id) === id);
+            if (index >= 0 && updated) state.list[index] = updated;
+            render();
+            setMsg('listMsg', updated?.connected ? '渠道已连接' : '渠道已断开', false);
+          } catch (error) {
+            setMsg('listMsg', `操作失败：${error.message || error}`);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-op="delete"]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.getAttribute('data-id') || 0);
+          if (!id) return;
+          try {
+            await httpJson(API.delete(id), { method: 'DELETE' });
+            state.list = state.list.filter((x) => Number(x.id) !== id);
+            render();
+            setMsg('listMsg', '已删除渠道绑定', false);
+          } catch (error) {
+            setMsg('listMsg', `删除失败：${error.message || error}`);
+          }
+        });
+      });
+    }
+
+    async function addChannel() {
+      setMsg('formMsg', '');
+      const channelType = document.getElementById('channelType').value;
+      const storeName = document.getElementById('storeName').value.trim();
+      const storeCode = document.getElementById('storeCode').value.trim();
+
+      if (!storeName || !storeCode) {
+        setMsg('formMsg', '请填写店铺名称和店铺ID/账号');
+        return;
+      }
+
+      try {
+        const created = await httpJson(API.create, {
+          method: 'POST',
+          body: JSON.stringify({ channelType, storeName, storeCode }),
+        });
+        if (created) state.list.unshift(created);
+        render();
+
+        document.getElementById('storeName').value = '';
+        document.getElementById('storeCode').value = '';
+        setMsg('formMsg', '新增成功', false);
+      } catch (error) {
+        setMsg('formMsg', `新增失败：${error.message || error}`);
+      }
+    }
+
+    document.getElementById('btnBack').addEventListener('click', () => {
+      window.location.href = 'chat.html';
+    });
+
+    document.getElementById('btnReload').addEventListener('click', async () => {
+      try {
+        await loadList();
+        render();
+        setMsg('listMsg', '已刷新', false);
+      } catch (error) {
+        setMsg('listMsg', `刷新失败：${error.message || error}`);
+      }
+    });
+
+    document.getElementById('btnAdd').addEventListener('click', addChannel);
+    document.getElementById('storeCode').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addChannel();
+      }
+    });
+
+    (async () => {
+      try {
+        await loadList();
+        render();
+      } catch (error) {
+        setMsg('listMsg', `加载失败：${error.message || error}`);
+      }
+    })();
+  </script>
+</body>
+</html>

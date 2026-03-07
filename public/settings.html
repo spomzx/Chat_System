@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统设置</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f5f7fb;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    .global-header {
+      height: 56px;
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+    }
+
+    .global-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .global-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .global-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .global-tab {
+      border: 1px solid #dbe1ea;
+      background: #fff;
+      color: #4b5563;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .global-tab.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+
+    .settings-page {
+      padding: 20px 0;
+    }
+
+    .settings-modal {
+      background-color: #fff;
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      width: 960px;
+      margin: 0 auto;
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .modal-title {
+      font-size: 28px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #999;
+      padding: 0;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      color: #333;
+    }
+
+    .modal-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* 保存按钮 */
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding: 16px 24px;
+      border-top: 1px solid #f0f0f0;
+      background-color: #fafafa;
+    }
+
+    .save-btn {
+      background-color: #1890ff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .save-btn:hover {
+      background-color: #40a9ff;
+    }
+
+    .save-btn:active {
+      background-color: #096dd9;
+    }
+
+    /* 提示消息 */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 24px;
+      border-radius: 4px;
+      color: white;
+      font-size: 14px;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .notification.success {
+      background-color: #52c41a;
+    }
+
+    .notification.error {
+      background-color: #ff4d4f;
+    }
+
+    .notification.show {
+      opacity: 1;
+    }
+
+    /* 加载状态 */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #1890ff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .sidebar {
+      width: 130px;
+      border-right: 1px solid #f0f0f0;
+      padding: 12px 0;
+      background-color: #fff;
+    }
+
+    .sidebar-item {
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #666;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .sidebar-item:hover {
+      background-color: #f0f0f0;
+      color: #333;
+    }
+
+    .sidebar-item.active {
+      background-color: #fff;
+      color: #2563eb;
+      font-weight: 500;
+      border-left-color: #2563eb;
+    }
+
+    .content {
+      flex: 1;
+      padding: 18px 20px;
+      overflow-y: auto;
+      background: #fff;
+    }
+
+    .setting-section {
+      margin-bottom: 32px;
+    }
+
+    .section-title {
+      font-size: 28px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 24px;
+      border-radius: 2px;
+      background: #2563eb;
+    }
+
+    /* 主题色选择 */
+    .theme-colors {
+      display: flex;
+      gap: 48px;
+      margin-bottom: 24px;
+    }
+
+    .theme-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .color-picker {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .color-item {
+      width: 48px;
+      height: 48px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.3s ease;
+    }
+
+    .color-item:hover {
+      border-color: #1890ff;
+    }
+
+    .color-item.active {
+      border-color: #1890ff;
+      box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+    }
+
+    .theme-name {
+      font-size: 14px;
+      color: #666;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-name input[type="radio"] {
+      cursor: pointer;
+    }
+
+    /* 语言设置 */
+    .language-settings {
+      margin-top: 16px;
+      margin-bottom: 24px;
+    }
+
+    .language-row {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .language-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 120px;
+    }
+
+    .language-label {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .language-select {
+      padding: 6px 8px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 14px;
+      min-width: 100px;
+    }
+
+    /* 简洁模式 */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 24px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 24px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #1890ff;
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(24px);
+    }
+
+    .toggle-label {
+      font-size: 14px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .collapse-options {
+      background-color: #f6f8fa;
+      padding: 16px;
+      border-radius: 4px;
+      margin-top: 8px;
+    }
+
+    .collapse-options-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .collapse-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    /* 接待设置 */
+    .reception-settings {
+      background-color: #f6f8fa;
+      padding: 16px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+    }
+
+    .reception-settings p {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+
+    .buyer-type {
+      margin-bottom: 24px;
+    }
+
+    .buyer-type h4 {
+      font-size: 14px;
+      font-weight: 500;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 12px;
+    }
+
+    .radio-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #666;
+      cursor: pointer;
+    }
+
+    .time-setting {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #666;
+      background-color: #f6f8fa;
+      padding: 12px 16px;
+      border-radius: 4px;
+    }
+
+    .time-select {
+      padding: 4px 8px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 14px;
+      min-width: 80px;
+    }
+
+    /* 待处理设置 */
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      cursor: pointer;
+    }
+
+    /* 顶部链接 */
+    .top-links {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      justify-content: flex-end;
+    }
+
+    .top-link {
+      color: #1890ff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .top-link:hover {
+      text-decoration: underline;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .settings-modal {
+        width: 95vw;
+        max-height: 95vh;
+      }
+
+      .sidebar {
+        width: 140px;
+      }
+
+      .sidebar-item {
+        padding: 10px 16px;
+        font-size: 13px;
+      }
+
+      .content {
+        padding: 16px;
+      }
+
+      .theme-colors {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .language-row {
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .language-item {
+        min-width: 100%;
+      }
+
+      .language-select {
+        width: 100%;
+      }
+
+      .collapse-options-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .radio-group {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .time-setting {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .top-links {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="global-header">
+    <div class="global-left">
+      <div class="global-title">客服聊天系统</div>
+      <div class="global-tabs">
+        <button class="global-tab" onclick="window.location.href='chat.html'">会话</button>
+        <button class="global-tab" onclick="window.location.href='orders.html'">订单</button>
+        <button class="global-tab" onclick="window.location.href='auto-reply.html'">自动回复</button>
+        <button class="global-tab" onclick="window.location.href='channel-settings.html'">渠道设置</button>
+        <button class="global-tab active">设置</button>
+        <button class="global-tab" onclick="window.location.href='system-logs.html'">系统日志</button>
+        <button class="global-tab" onclick="window.location.href='user-management.html'">用户管理</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="settings-page">
+  <div class="settings-modal">
+    <div class="modal-header">
+      <h2 class="modal-title">系统设置</h2>
+      <button class="close-btn" onclick="window.location.href='chat.html'">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="sidebar">
+        <div class="sidebar-item active" data-section="preferences">偏好设置</div>
+        <div class="sidebar-item" data-section="conversation">会话设置</div>
+        <div class="sidebar-item" data-section="account">账户设置</div>
+        <div class="sidebar-item" data-section="update">版本更新</div>
+      </div>
+      <div class="content">
+        <!-- 偏好设置 -->
+        <div id="preferences" class="section-content active">
+          <div class="setting-section">
+            <div class="section-title">主题色</div>
+            <div class="theme-colors">
+              <div class="theme-option">
+                <div class="color-picker">
+                  <div class="color-item active" style="background-color: #1890ff;"></div>
+                  <div class="color-item" style="background-color: #40a9ff;"></div>
+                  <div class="color-item" style="background-color: #69c0ff;"></div>
+                </div>
+                <label class="theme-name">
+                  <input type="radio" name="theme" value="blue" checked>
+                  极致蓝
+                </label>
+              </div>
+              <div class="theme-option">
+                <div class="color-picker">
+                  <div class="color-item" style="background-color: #ff4d4f;"></div>
+                  <div class="color-item" style="background-color: #ff7875;"></div>
+                  <div class="color-item" style="background-color: #ffa39e;"></div>
+                </div>
+                <label class="theme-name">
+                  <input type="radio" name="theme" value="orange">
+                  活力橘
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">系统语言</div>
+            <select class="language-select" style="margin-top: 8px;">
+              <option value="zh-CN" selected>中文简体</option>
+              <option value="en-US">English</option>
+            </select>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">翻译语言设置</div>
+            <div class="language-settings">
+              <div class="language-row">
+                <div class="language-item">
+                  <span class="language-label">马来西亚</span>
+                  <select class="language-select">
+                    <option value="ms" selected>马来语</option>
+                    <option value="en">英语</option>
+                  </select>
+                </div>
+                <div class="language-item">
+                  <span class="language-label">菲律宾</span>
+                  <select class="language-select">
+                    <option value="en" selected>英语</option>
+                    <option value="tl">他加禄语</option>
+                  </select>
+                </div>
+                <div class="language-item">
+                  <span class="language-label">新加坡</span>
+                  <select class="language-select">
+                    <option value="en" selected>英语</option>
+                    <option value="zh-CN">中文</option>
+                  </select>
+                </div>
+              </div>
+              <div class="language-row">
+                <div class="language-item">
+                  <span class="language-label">泰国</span>
+                  <select class="language-select">
+                    <option value="th" selected>泰语</option>
+                    <option value="en">英语</option>
+                  </select>
+                </div>
+                <div class="language-item">
+                  <span class="language-label">越南</span>
+                  <select class="language-select">
+                    <option value="vi" selected>越南语</option>
+                    <option value="en">英语</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">简洁模式</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              简洁模式下折叠以下内容
+            </label>
+            <div class="collapse-options">
+              <div class="collapse-options-grid">
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>卖家中心自动回复</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>进店欢迎语</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>超时自动回复</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>AI值守兜底</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>催下单</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>催付款</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>物流呵护</label>
+                </div>
+                <div class="collapse-option">
+                  <input type="checkbox" checked>
+                  <label>催好评</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">其他设置</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              启用深色模式
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              启用自动保存
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox">
+                <span class="toggle-slider"></span>
+              </span>
+              启用高级功能
+            </label>
+          </div>
+        </div>
+
+        <!-- 会话设置 -->
+        <div id="conversation" class="section-content" style="display: none;">
+          <div class="setting-section">
+            <div class="section-title">接待中设置</div>
+            <div class="reception-settings">
+              <p>存在未完成订单买家视作售中买家，售后期(近90天)内存在已完成订单的买家视作售后买家，其余买家视作售前买家</p>
+            </div>
+
+            <!-- 售前买家 -->
+            <div class="buyer-type">
+              <h4>售前买家</h4>
+              <p>回复后，会话状态变更为</p>
+              <div class="radio-group">
+                <label>
+                  <input type="radio" name="preSaleStatus" value="receiving" checked>
+                  接待中
+                </label>
+                <label>
+                  <input type="radio" name="preSaleStatus" value="completed">
+                  接待完毕
+                </label>
+              </div>
+              <div class="time-setting">
+                会话在
+                <select class="time-select" name="preSaleTime">
+                  <option value="24" selected>24</option>
+                  <option value="48">48</option>
+                  <option value="72">72</option>
+                </select>
+                小时内维持接待中状态
+              </div>
+            </div>
+
+            <!-- 售中买家 -->
+            <div class="buyer-type">
+              <h4>售中买家</h4>
+              <p>回复后，会话状态变更为</p>
+              <div class="radio-group">
+                <label>
+                  <input type="radio" name="inSaleStatus" value="receiving" checked>
+                  接待中
+                </label>
+                <label>
+                  <input type="radio" name="inSaleStatus" value="completed">
+                  接待完毕
+                </label>
+              </div>
+              <div class="time-setting">
+                会话在
+                <select class="time-select" name="inSaleTime">
+                  <option value="24" selected>24</option>
+                  <option value="48">48</option>
+                  <option value="72">72</option>
+                </select>
+                小时内维持接待中状态
+              </div>
+            </div>
+
+            <!-- 售后买家 -->
+            <div class="buyer-type">
+              <h4>售后买家</h4>
+              <p>回复后，会话状态变更为</p>
+              <div class="radio-group">
+                <label>
+                  <input type="radio" name="postSaleStatus" value="receiving" checked>
+                  接待中
+                </label>
+                <label>
+                  <input type="radio" name="postSaleStatus" value="completed">
+                  接待完毕
+                </label>
+              </div>
+              <div class="time-setting">
+                会话在
+                <select class="time-select" name="postSaleTime">
+                  <option value="24">24</option>
+                  <option value="48" selected>48</option>
+                  <option value="72">72</option>
+                </select>
+                小时内维持接待中状态
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">待处理设置</div>
+            <div class="checkbox-group">
+              <input type="checkbox" name="showPendingCheck" id="showPendingCheck">
+              <label for="showPendingCheck">筛选待处理会话时，显示待检查会话</label>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">会话提醒</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              新消息提醒
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              未读消息提醒
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox">
+                <span class="toggle-slider"></span>
+              </span>
+              超时提醒
+            </label>
+          </div>
+        </div>
+
+        <!-- 通知设置 -->
+        <div id="notification-settings" class="section-content" style="display: none;">
+          <div class="setting-section">
+            <div class="section-title">邮件通知</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              启用邮件通知
+            </label>
+            <div style="margin-top: 12px; margin-left: 60px;">
+              <input type="email" placeholder="请输入邮箱地址" style="padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; width: 300px;">
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">系统通知</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              版本更新通知
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              系统维护通知
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox">
+                <span class="toggle-slider"></span>
+              </span>
+              营销活动通知
+            </label>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">声音通知</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              启用声音提醒
+            </label>
+            <div style="margin-top: 12px; margin-left: 60px;">
+              <select class="language-select">
+                <option value="default" selected>默认铃声</option>
+                <option value="bell">铃声</option>
+                <option value="chime">提示音</option>
+                <option value="none">无声音</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 账户设置 -->
+        <div id="account" class="section-content" style="display: none;">
+          <div class="setting-section">
+            <div class="section-title">个人信息</div>
+            <div style="margin-top: 12px;">
+              <div style="margin-bottom: 12px;">
+                <label style="display: inline-block; width: 100px; font-size: 14px; color: #666;">用户名：</label>
+                <input id="account-username" type="text" placeholder="请输入新用户名" style="padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; width: 300px;">
+                <button id="save-username-btn" class="save-btn" style="width: 120px; margin-left: 8px;">保存用户名</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <div class="section-title">密码设置</div>
+            <div style="margin-top: 12px;">
+              <div style="margin-bottom: 12px;">
+                <label style="display: inline-block; width: 100px; font-size: 14px; color: #666;">当前密码：</label>
+                <input id="account-current-password" type="password" placeholder="请输入当前密码" style="padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; width: 300px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: inline-block; width: 100px; font-size: 14px; color: #666;">新密码：</label>
+                <input id="account-new-password" type="password" placeholder="请输入新密码" style="padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; width: 300px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: inline-block; width: 100px; font-size: 14px; color: #666;">确认密码：</label>
+                <input id="account-confirm-password" type="password" placeholder="请确认新密码" style="padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; width: 300px;">
+              </div>
+              <div>
+                <button id="change-password-btn" class="save-btn" style="width: 120px;">修改密码</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="account-user-management" class="setting-section" style="display: none;">
+            <div class="section-title">用户管理</div>
+            <div style="margin-top: 12px;">
+              <button id="account-user-management-btn" class="save-btn" style="width: 120px;">进入用户管理</button>
+            </div>
+          </div>
+
+          <div id="account-system-logs" class="setting-section" style="display: none;">
+            <div class="section-title">系统日志</div>
+            <div style="margin-top: 12px;">
+              <button id="account-system-logs-btn" class="save-btn" style="width: 120px;">查看系统日志</button>
+            </div>
+          </div>
+
+          <div id="account-security" class="setting-section">
+            <div class="section-title">安全设置</div>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </span>
+              启用两步验证
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-switch">
+                <input type="checkbox">
+                <span class="toggle-slider"></span>
+              </span>
+              登录通知
+            </label>
+          </div>
+        </div>
+
+        <!-- 版本更新 -->
+        <div id="update" class="section-content" style="display: none;">
+          <div class="setting-section">
+            <div class="section-title">版本更新</div>
+            <div style="margin-top: 16px;">
+              <div style="margin-bottom: 16px;">
+                <span style="font-size: 14px; color: #666;">当前版本：</span>
+                <span style="font-size: 14px; color: #333; font-weight: 500;">v1.0.0</span>
+              </div>
+              <div style="margin-bottom: 16px;">
+                <span style="font-size: 14px; color: #666;">最新版本：</span>
+                <span style="font-size: 14px; color: #52c41a; font-weight: 500;">v1.0.0</span>
+                <span style="margin-left: 16px; font-size: 14px; color: #999;">(当前已是最新版本)</span>
+              </div>
+              <div style="margin-bottom: 24px;">
+                <button class="save-btn" style="width: 120px;">检查更新</button>
+              </div>
+              <div style="background-color: #f6f8fa; padding: 16px; border-radius: 4px;">
+                <h4 style="font-size: 14px; font-weight: 500; color: #333; margin-bottom: 12px;">更新日志</h4>
+                <div style="font-size: 14px; color: #666; line-height: 1.5;">
+                  <p><strong>v1.0.0 (2026-02-26)</strong></p>
+                  <ul style="margin-left: 20px; margin-top: 8px; margin-bottom: 16px;">
+                    <li>初始化系统设置页面</li>
+                    <li>添加主题色选择功能</li>
+                    <li>添加语言设置功能</li>
+                    <li>添加简洁模式设置</li>
+                    <li>添加会话设置功能</li>
+                    <li>添加通知设置功能</li>
+                    <li>添加账户设置功能</li>
+                    <li>添加版本更新功能</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="save-btn" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+  </div>
+  
+  <!-- 提示消息 -->
+  <div id="notification-message" class="notification"></div>
+
+  <script>
+    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:4000';
+    const userScope = {
+      accountOnly: false,
+    };
+
+    function isAdminUser(user) {
+      const role = String(user?.role || '').toUpperCase();
+      const isAdminRole = role === 'ADMIN' || role === 'SUPER_ADMIN';
+      return Boolean(user?.isAdmin) || isAdminRole;
+    }
+
+    function applyUserScope(user) {
+      userScope.accountOnly = false;
+      const adminUser = isAdminUser(user);
+
+      const securitySection = document.getElementById('account-security');
+      if (securitySection) {
+        securitySection.style.display = 'none';
+      }
+
+      const userManagementSection = document.getElementById('account-user-management');
+      if (userManagementSection) {
+        userManagementSection.style.display = adminUser ? 'block' : 'none';
+      }
+
+      const userManagementBtn = document.getElementById('account-user-management-btn');
+      if (userManagementBtn) {
+        userManagementBtn.onclick = () => {
+          window.location.href = 'user-management.html';
+        };
+      }
+
+      const systemLogsSection = document.getElementById('account-system-logs');
+      if (systemLogsSection) {
+        systemLogsSection.style.display = adminUser ? 'block' : 'none';
+      }
+
+      const systemLogsBtn = document.getElementById('account-system-logs-btn');
+      if (systemLogsBtn) {
+        systemLogsBtn.onclick = () => {
+          window.location.href = 'system-logs.html';
+        };
+      }
+
+      const footerSaveBtn = document.querySelector('.modal-footer .save-btn');
+      if (footerSaveBtn) {
+        footerSaveBtn.style.display = 'inline-block';
+      }
+    }
+
+    function getAuthHeaders() {
+      const token = localStorage.getItem('access_token');
+      if (!token) return {};
+      return { Authorization: `Bearer ${token}` };
+    }
+
+    function redirectToLogin() {
+      localStorage.removeItem('user');
+      localStorage.removeItem('access_token');
+      window.location.href = '/auth.html';
+    }
+
+    function switchSection(sectionId) {
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.section-content').forEach(c => c.style.display = 'none');
+
+      const targetSidebar = document.querySelector(`.sidebar-item[data-section="${sectionId}"]`);
+      const targetSection = document.getElementById(sectionId);
+      if (targetSection) {
+        if (targetSidebar) {
+          targetSidebar.classList.add('active');
+        }
+        targetSection.style.display = 'block';
+        return true;
+      } else {
+        const fallbackId = 'preferences';
+        const fallbackSidebar = document.querySelector(`.sidebar-item[data-section="${fallbackId}"]`);
+        const fallbackSection = document.getElementById(fallbackId);
+        if (fallbackSidebar && fallbackSection) {
+          fallbackSidebar.classList.add('active');
+          fallbackSection.style.display = 'block';
+        }
+
+        if (window.location.hash) {
+          const cleanUrl = `${window.location.pathname}${window.location.search}`;
+          window.history.replaceState({}, '', cleanUrl);
+        }
+        return false;
+      }
+    }
+
+    // 侧边栏切换
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const sectionId = item.getAttribute('data-section');
+        switchSection(sectionId);
+      });
+    });
+
+    async function requestJson(path, options = {}) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+          ...(options.headers || {})
+        },
+        ...options
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (error) {
+      }
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          redirectToLogin();
+          throw new Error('401 Unauthorized');
+        }
+        throw new Error(data.message || '请求失败');
+      }
+
+      return data;
+    }
+
+    function initAccountSettings() {
+      const currentUserRaw = localStorage.getItem('user');
+      if (!currentUserRaw) {
+        showNotification('请先登录后再修改账户信息', 'error');
+        setTimeout(() => {
+          window.location.href = '/auth.html';
+        }, 600);
+        return;
+      }
+
+      let currentUser = null;
+      try {
+        currentUser = JSON.parse(currentUserRaw);
+      } catch (error) {
+        localStorage.removeItem('user');
+        window.location.href = '/auth.html';
+        return;
+      }
+
+      const usernameInput = document.getElementById('account-username');
+      applyUserScope(currentUser);
+
+      if (usernameInput && currentUser && currentUser.username) {
+        usernameInput.value = currentUser.username;
+      }
+
+      const saveUsernameBtn = document.getElementById('save-username-btn');
+      if (saveUsernameBtn) {
+        saveUsernameBtn.addEventListener('click', async () => {
+          const newUsername = (usernameInput?.value || '').trim();
+          if (!newUsername) {
+            showNotification('用户名不能为空', 'error');
+            return;
+          }
+
+          saveUsernameBtn.disabled = true;
+          const originalText = saveUsernameBtn.textContent;
+          saveUsernameBtn.textContent = '保存中...';
+          try {
+            const data = await requestJson('/auth/change-username', {
+              method: 'POST',
+              body: JSON.stringify({ newUsername })
+            });
+            if (data && data.user) {
+              localStorage.setItem('user', JSON.stringify(data.user));
+            }
+            showNotification('用户名修改成功', 'success');
+          } catch (error) {
+            showNotification(error.message || '用户名修改失败', 'error');
+          } finally {
+            saveUsernameBtn.disabled = false;
+            saveUsernameBtn.textContent = originalText;
+          }
+        });
+      }
+
+      const changePasswordBtn = document.getElementById('change-password-btn');
+      const currentPasswordInput = document.getElementById('account-current-password');
+      const newPasswordInput = document.getElementById('account-new-password');
+      const confirmPasswordInput = document.getElementById('account-confirm-password');
+
+      if (changePasswordBtn) {
+        changePasswordBtn.addEventListener('click', async () => {
+          const currentPassword = (currentPasswordInput?.value || '').trim();
+          const newPassword = (newPasswordInput?.value || '').trim();
+          const confirmPassword = (confirmPasswordInput?.value || '').trim();
+
+          if (!currentPassword || !newPassword || !confirmPassword) {
+            showNotification('请完整填写密码信息', 'error');
+            return;
+          }
+          if (newPassword !== confirmPassword) {
+            showNotification('两次输入的新密码不一致', 'error');
+            return;
+          }
+
+          changePasswordBtn.disabled = true;
+          const originalText = changePasswordBtn.textContent;
+          changePasswordBtn.textContent = '提交中...';
+          try {
+            await requestJson('/auth/change-password', {
+              method: 'POST',
+              body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+            });
+            currentPasswordInput.value = '';
+            newPasswordInput.value = '';
+            confirmPasswordInput.value = '';
+            showNotification('密码修改成功', 'success');
+          } catch (error) {
+            showNotification(error.message || '密码修改失败', 'error');
+          } finally {
+            changePasswordBtn.disabled = false;
+            changePasswordBtn.textContent = originalText;
+          }
+        });
+      }
+    }
+
+    // 应用主题色
+    function applyThemeColor(theme, color) {
+      // 这里可以根据需要修改页面元素的颜色
+      // 例如修改保存按钮的颜色
+      const saveBtn = document.querySelector('.save-btn');
+      if (saveBtn) {
+        if (theme === 'blue') {
+          saveBtn.style.backgroundColor = color || '#1890ff';
+        } else if (theme === 'orange') {
+          saveBtn.style.backgroundColor = color || '#ff4d4f';
+        }
+      }
+    }
+
+    // 主题色选择
+    document.querySelectorAll('.color-item').forEach(item => {
+      item.addEventListener('click', () => {
+        // 移除同组内其他颜色的活动状态
+        const colorPicker = item.closest('.color-picker');
+        colorPicker.querySelectorAll('.color-item').forEach(c => c.classList.remove('active'));
+        // 添加当前颜色的活动状态
+        item.classList.add('active');
+        
+        // 更新对应的单选按钮
+        const themeOption = item.closest('.theme-option');
+        const radio = themeOption.querySelector('input[name="theme"]');
+        if (radio) {
+          radio.checked = true;
+          // 应用主题色
+          const color = item.style.backgroundColor;
+          applyThemeColor(radio.value, color);
+        }
+      });
+    });
+
+    // 主题单选按钮
+    document.querySelectorAll('input[name="theme"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          // 移除所有颜色的活动状态
+          document.querySelectorAll('.color-item').forEach(c => c.classList.remove('active'));
+          // 激活对应主题的第一个颜色
+          const themeOption = radio.closest('.theme-option');
+          const colorItem = themeOption.querySelector('.color-item');
+          if (colorItem) {
+            colorItem.classList.add('active');
+            // 应用主题色
+            const color = colorItem.style.backgroundColor;
+            applyThemeColor(radio.value, color);
+          }
+        }
+      });
+    });
+
+    // 保存设置
+    function saveSettings() {
+      // 显示加载状态
+      const saveBtn = document.querySelector('.save-btn');
+      const originalText = saveBtn.innerHTML;
+      saveBtn.innerHTML = '<span class="loading"></span>保存中...';
+      saveBtn.disabled = true;
+
+      try {
+        // 收集设置
+        const settings = {
+          theme: document.querySelector('input[name="theme"]:checked').value,
+          systemLanguage: document.querySelector('#preferences .language-select').value,
+          简洁模式: document.querySelector('#preferences input[type="checkbox"]:first-of-type').checked,
+          深色模式: document.querySelectorAll('#preferences input[type="checkbox"]')[1].checked,
+          自动保存: document.querySelectorAll('#preferences input[type="checkbox"]')[2].checked,
+          高级功能: document.querySelectorAll('#preferences input[type="checkbox"]')[3].checked,
+          新消息提醒: document.querySelectorAll('#conversation input[type="checkbox"]')[0].checked,
+          未读消息提醒: document.querySelectorAll('#conversation input[type="checkbox"]')[1].checked,
+          超时提醒: document.querySelectorAll('#conversation input[type="checkbox"]')[2].checked,
+          邮件通知: document.querySelectorAll('#notification-settings input[type="checkbox"]')[0].checked,
+          版本更新通知: document.querySelectorAll('#notification-settings input[type="checkbox"]')[1].checked,
+          系统维护通知: document.querySelectorAll('#notification-settings input[type="checkbox"]')[2].checked,
+          营销活动通知: document.querySelectorAll('#notification-settings input[type="checkbox"]')[3].checked,
+          声音提醒: document.querySelectorAll('#notification-settings input[type="checkbox"]')[4].checked,
+          两步验证: document.querySelectorAll('#account input[type="checkbox"]')[0]?.checked || false,
+          登录通知: document.querySelectorAll('#account input[type="checkbox"]')[1]?.checked || false,
+          待处理会话显示: document.querySelector('input[name="showPendingCheck"]').checked
+        };
+
+        // 保存到本地存储
+        localStorage.setItem('systemSettings', JSON.stringify(settings));
+
+        // 恢复按钮状态
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+
+        // 显示成功消息
+        showNotification('设置保存成功！', 'success');
+      } catch (error) {
+        console.error('保存设置失败:', error);
+        // 恢复按钮状态
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+        // 显示错误消息
+        showNotification('保存设置失败，请重试！', 'error');
+      }
+    }
+
+    // 显示通知
+    function showNotification(message, type) {
+      const notification = document.getElementById('notification-message');
+      notification.textContent = message;
+      notification.className = `notification ${type} show`;
+
+      setTimeout(() => {
+        notification.classList.remove('show');
+      }, 3000);
+    }
+
+    // 加载设置
+    function loadSettings() {
+      try {
+        const savedSettings = localStorage.getItem('systemSettings');
+        if (savedSettings) {
+          const settings = JSON.parse(savedSettings);
+          
+          // 加载主题设置
+          const themeRadio = document.querySelector(`input[name="theme"][value="${settings.theme}"]`);
+          if (themeRadio) {
+            themeRadio.checked = true;
+            // 激活对应主题的第一个颜色
+            const themeOption = themeRadio.closest('.theme-option');
+            if (themeOption) {
+              const colorItems = themeOption.querySelectorAll('.color-item');
+              if (colorItems.length > 0) {
+                // 移除所有颜色的活动状态
+                document.querySelectorAll('.color-item').forEach(c => c.classList.remove('active'));
+                // 激活对应主题的第一个颜色
+                colorItems[0].classList.add('active');
+                // 应用主题色
+                const color = colorItems[0].style.backgroundColor;
+                applyThemeColor(settings.theme, color);
+              }
+            }
+          }
+          
+          // 加载语言设置
+          const systemLanguageSelect = document.querySelector('#preferences .language-select');
+          if (systemLanguageSelect) {
+            systemLanguageSelect.value = settings.systemLanguage;
+          }
+          
+          // 加载偏好设置中的复选框
+          const preferenceCheckboxes = document.querySelectorAll('#preferences input[type="checkbox"]');
+          if (preferenceCheckboxes.length > 0) preferenceCheckboxes[0].checked = settings.简洁模式;
+          if (preferenceCheckboxes.length > 1) preferenceCheckboxes[1].checked = settings.深色模式;
+          if (preferenceCheckboxes.length > 2) preferenceCheckboxes[2].checked = settings.自动保存;
+          if (preferenceCheckboxes.length > 3) preferenceCheckboxes[3].checked = settings.高级功能;
+          
+          // 加载会话设置中的复选框
+          const conversationCheckboxes = document.querySelectorAll('#conversation input[type="checkbox"]');
+          if (conversationCheckboxes.length > 0) conversationCheckboxes[0].checked = settings.新消息提醒;
+          if (conversationCheckboxes.length > 1) conversationCheckboxes[1].checked = settings.未读消息提醒;
+          if (conversationCheckboxes.length > 2) conversationCheckboxes[2].checked = settings.超时提醒;
+          
+          // 加载通知设置中的复选框
+          const notificationCheckboxes = document.querySelectorAll('#notification-settings input[type="checkbox"]');
+          if (notificationCheckboxes.length > 0) notificationCheckboxes[0].checked = settings.邮件通知;
+          if (notificationCheckboxes.length > 1) notificationCheckboxes[1].checked = settings.版本更新通知;
+          if (notificationCheckboxes.length > 2) notificationCheckboxes[2].checked = settings.系统维护通知;
+          if (notificationCheckboxes.length > 3) notificationCheckboxes[3].checked = settings.营销活动通知;
+          if (notificationCheckboxes.length > 4) notificationCheckboxes[4].checked = settings.声音提醒;
+          
+          // 加载账户设置中的复选框
+          const accountCheckboxes = document.querySelectorAll('#account input[type="checkbox"]');
+          if (accountCheckboxes.length > 0) accountCheckboxes[0].checked = settings.两步验证;
+          if (accountCheckboxes.length > 1) accountCheckboxes[1].checked = settings.登录通知;
+          
+          // 加载待处理设置
+          const showPendingCheck = document.querySelector('input[name="showPendingCheck"]');
+          if (showPendingCheck) {
+            showPendingCheck.checked = settings.待处理会话显示;
+          }
+        }
+      } catch (error) {
+        console.error('加载设置失败:', error);
+        showNotification('加载设置失败，请重试！', 'error');
+      }
+    }
+
+    // 初始化
+    window.onload = function() {
+      loadSettings();
+      initAccountSettings();
+
+      const hashSection = (window.location.hash || '').replace('#', '').trim();
+      if (hashSection) {
+        switchSection(hashSection);
+      }
+    };
+  </script>
+</body>
+</html>

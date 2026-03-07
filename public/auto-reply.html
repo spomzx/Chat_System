@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>快捷回复管理</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Microsoft YaHei',sans-serif; background:#f3f5f9; color:#1f2937; }
+    .global-header { height:56px; background:#fff; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; justify-content:space-between; padding:0 14px; }
+    .global-left { display:flex; align-items:center; gap:14px; }
+    .global-title { font-size:24px; font-weight:700; }
+    .global-tabs { display:flex; gap:8px; }
+    .global-tab { border:1px solid #dbe1ea; background:#fff; color:#4b5563; border-radius:6px; padding:6px 12px; font-size:13px; cursor:pointer; }
+    .global-tab.active { background:#2563eb; border-color:#2563eb; color:#fff; }
+    .layout { display: grid; grid-template-columns: 200px 1fr; min-height: calc(100vh - 56px); }
+
+    .side { background:#fff; border-right:1px solid #e5e7eb; padding:14px 0; }
+    .side-title { font-size:13px; color:#9ca3af; padding:0 18px 10px; }
+    .side-item { padding:10px 18px; font-size:14px; color:#4b5563; cursor:pointer; }
+    .side-item.active { background:#eef2ff; color:#2563eb; font-weight:600; border-right:2px solid #2563eb; }
+
+    .main { padding:14px; }
+    .card { background:#fff; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:12px; }
+    .card-head { padding:12px 14px; border-bottom:1px solid #eef1f5; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .card-title { font-size:16px; font-weight:600; }
+    .card-body { padding:12px 14px; }
+
+    .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .module-tag { display:inline-block; border:1px solid #dbe1ea; background:#eef2ff; color:#2563eb; border-radius:4px; padding:5px 12px; font-size:13px; font-weight:600; }
+
+    .group-bar { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .chip { border:1px solid #dbe1ea; border-radius:4px; padding:4px 10px; font-size:13px; cursor:pointer; background:#fff; color:#4b5563; }
+    .chip.active { background:#2563eb; border-color:#2563eb; color:#fff; }
+
+    .btn { border:1px solid #d1d5db; background:#fff; color:#374151; border-radius:4px; padding:7px 14px; font-size:13px; cursor:pointer; }
+    .btn.primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+    .btn.danger { background:#ef4444; border-color:#ef4444; color:#fff; }
+    .input, .select, textarea { border:1px solid #d1d5db; border-radius:4px; padding:7px 10px; font-size:13px; background:#fff; }
+    .input { min-width:180px; }
+
+    .table-wrap { border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:10px; border-bottom:1px solid #eef1f5; text-align:left; vertical-align:top; }
+    th { background:#fafbff; color:#6b7280; font-weight:600; }
+    .empty { text-align:center; color:#9ca3af; padding:18px 0; }
+    .site-text { color:#92400e; }
+
+    .msg { margin-top:8px; color:#ef4444; font-size:12px; }
+
+    .mask { position:fixed; inset:0; background:rgba(15,23,42,.35); display:none; align-items:center; justify-content:center; z-index:10; }
+    .modal { width:640px; max-width:calc(100vw - 24px); background:#fff; border-radius:8px; border:1px solid #e5e7eb; box-shadow:0 10px 30px rgba(0,0,0,.2); }
+    .modal-head { padding:12px 14px; border-bottom:1px solid #eef1f5; display:flex; align-items:center; justify-content:space-between; }
+    .modal-title { font-size:15px; font-weight:600; }
+    .modal-close { border:none; background:transparent; font-size:18px; cursor:pointer; color:#9ca3af; }
+    .modal-body { padding:12px 14px; }
+    .form-row { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+    .form-row label { font-size:13px; color:#6b7280; }
+    textarea { min-height:120px; resize:vertical; }
+    .sites { display:flex; gap:10px; flex-wrap:wrap; }
+    .modal-actions { padding:10px 14px 14px; display:flex; justify-content:flex-end; gap:8px; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .side { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="global-header">
+    <div class="global-left">
+      <div class="global-title">客服聊天系统</div>
+      <div class="global-tabs">
+        <button class="global-tab" onclick="window.location.href='chat.html'">会话</button>
+        <button class="global-tab" onclick="window.location.href='orders.html'">订单</button>
+        <button class="global-tab active">自动回复</button>
+        <button class="global-tab" onclick="window.location.href='channel-settings.html'">渠道设置</button>
+        <button class="global-tab" onclick="window.location.href='settings.html'">设置</button>
+        <button class="global-tab" onclick="window.location.href='system-logs.html'">系统日志</button>
+        <button class="global-tab" onclick="window.location.href='user-management.html'">用户管理</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="side-title">自动回复模块</div>
+      <div class="side-item active">快捷回复</div>
+    </aside>
+
+    <main class="main">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">快捷回复管理</div>
+          <div class="row">
+            <button id="btnBackChat" class="btn" type="button">返回会话</button>
+            <button id="btnRefresh" class="btn" type="button">刷新</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <span class="module-tag">快捷回复</span>
+
+          <div class="row" style="margin-top:10px;">
+            <input id="newGroupInput" class="input" placeholder="输入新分组名称" />
+            <button id="btnAddGroup" class="btn" type="button">+ 添加分组</button>
+            <button id="btnDeleteGroup" class="btn danger" type="button">删除分组</button>
+            <button id="btnNewReply" class="btn primary" type="button">+ 新增快捷回复</button>
+          </div>
+
+          <div id="groupBar" class="group-bar"></div>
+          <div id="msg" class="msg"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:72px;">ID</th>
+                  <th style="width:150px;">分组</th>
+                  <th style="width:160px;">快捷键</th>
+                  <th>快捷回复</th>
+                  <th style="width:150px;">站点</th>
+                  <th style="width:160px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="ruleList"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="editorMask" class="mask">
+    <div class="modal">
+      <div class="modal-head">
+        <div id="editorTitle" class="modal-title">新增快捷回复</div>
+        <button id="btnCloseEditor" class="modal-close" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <input id="editId" type="hidden" />
+        <div class="form-row">
+          <label>分组</label>
+          <input id="editGroup" class="input" placeholder="例如：售前" />
+        </div>
+        <div class="form-row">
+          <label>快捷键</label>
+          <input id="editKeyword" class="input" placeholder="例如：/物流" />
+        </div>
+        <div class="form-row">
+          <label>回复内容</label>
+          <textarea id="editReply" placeholder="请输入回复内容"></textarea>
+        </div>
+        <div class="form-row">
+          <label>站点</label>
+          <div id="editSites" class="sites"></div>
+        </div>
+        <div class="row">
+          <span>翻译为</span>
+          <select id="translateTarget" class="select">
+            <option value="ms-MY">马来语</option>
+            <option value="th-TH">泰语</option>
+            <option value="vi-VN">越南语</option>
+            <option value="id-ID">印尼语</option>
+            <option value="en-US">英语</option>
+          </select>
+          <button id="btnTranslate" class="btn" type="button">翻译内容</button>
+          <label class="row" style="gap:6px;"><input id="editEnabled" type="checkbox" checked /> 启用</label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnDeleteRule" class="btn danger" type="button">删除</button>
+        <button id="btnSaveRule" class="btn primary" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:4000';
+    const SITE_OPTIONS = ['MY','PH','SG','TH','VN'];
+    const state = {
+      list: [],
+      currentGroup: '全部',
+      createMode: false,
+      queryGroup: '',
+      editingId: null,
+    };
+
+    function authHeaders() {
+      const token = localStorage.getItem('access_token');
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function req(path, options = {}) {
+      const resp = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          window.location.href = '/auth.html';
+        }
+        throw new Error(data.message || '请求失败');
+      }
+      return data;
+    }
+
+    function setMsg(text = '', isError = true) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.style.color = isError ? '#ef4444' : '#16a34a';
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function normalizeGroupName(value) {
+      const name = String(value || '').trim();
+      return name || '默认分组';
+    }
+
+    function initFromQuery() {
+      const params = new URLSearchParams(window.location.search || '');
+      const mode = String(params.get('mode') || '').trim().toLowerCase();
+      const group = String(params.get('group') || '').trim();
+      if (group) {
+        state.queryGroup = group;
+      }
+      if (mode === 'create') {
+        state.createMode = true;
+      }
+    }
+
+    function renderGroupBar() {
+      const bar = document.getElementById('groupBar');
+      const groups = Array.from(new Set(state.list.map((it) => normalizeGroupName(it.groupName)))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+      const all = ['全部', ...groups];
+      if (state.queryGroup && all.includes(state.queryGroup)) {
+        state.currentGroup = state.queryGroup;
+        state.queryGroup = '';
+      }
+      if (!all.includes(state.currentGroup)) state.currentGroup = '全部';
+
+      bar.innerHTML = all.map((g) => {
+        const active = g === state.currentGroup ? 'active' : '';
+        return `<button class="chip ${active}" data-group="${escapeHtml(g)}" type="button">${escapeHtml(g)}</button>`;
+      }).join('');
+
+      bar.querySelectorAll('button[data-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currentGroup = btn.getAttribute('data-group') || '全部';
+          renderGroupBar();
+          renderTable();
+        });
+      });
+    }
+
+    function getFilteredList() {
+      if (state.currentGroup === '全部') return state.list;
+      return state.list.filter((it) => normalizeGroupName(it.groupName) === state.currentGroup);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('ruleList');
+      const rows = getFilteredList().sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="6">暂无快捷回复</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((it) => {
+        const sites = Array.isArray(it.sites) ? it.sites.join('|') : '';
+        const text = String(it.replyText || '').trim();
+        const shortText = text.length > 44 ? `${text.slice(0, 44)}...` : text;
+        return `
+          <tr>
+            <td>${Number(it.id || 0)}</td>
+            <td>${escapeHtml(normalizeGroupName(it.groupName))}</td>
+            <td>${escapeHtml(String(it.keyword || '-'))}</td>
+            <td title="${escapeHtml(text)}">${escapeHtml(shortText || '-')}</td>
+            <td class="site-text">${escapeHtml(sites || '-')}</td>
+            <td>
+              <button class="btn" data-op="edit" data-id="${Number(it.id || 0)}" type="button">编辑</button>
+              <button class="btn" data-op="delete" data-id="${Number(it.id || 0)}" type="button">删除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('button[data-op="edit"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-id') || 0);
+          const target = state.list.find((it) => Number(it.id) === id);
+          if (target) openEditor(target);
+        });
+      });
+
+      tbody.querySelectorAll('button[data-op="delete"]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.getAttribute('data-id') || 0);
+          if (!id) return;
+          if (!confirm('确认删除这条快捷回复吗？')) return;
+          try {
+            await req(`/auto-reply/${id}`, { method: 'DELETE' });
+            await loadList();
+            setMsg('删除成功', false);
+          } catch (err) {
+            setMsg(err.message || '删除失败');
+          }
+        });
+      });
+    }
+
+    function renderEditorSites(selectedSites = SITE_OPTIONS) {
+      const wrap = document.getElementById('editSites');
+      const selected = new Set(Array.isArray(selectedSites) ? selectedSites : []);
+      wrap.innerHTML = SITE_OPTIONS.map((site) => {
+        const checked = selected.has(site) ? 'checked' : '';
+        return `<label><input class="site-checkbox" type="checkbox" value="${site}" ${checked} /> ${site}</label>`;
+      }).join('');
+    }
+
+    function getEditorSites() {
+      return Array.from(document.querySelectorAll('.site-checkbox')).filter((it) => it.checked).map((it) => it.value);
+    }
+
+    function openEditor(rule = null) {
+      const title = document.getElementById('editorTitle');
+      const delBtn = document.getElementById('btnDeleteRule');
+      if (rule) {
+        state.editingId = Number(rule.id || 0) || null;
+        title.textContent = '编辑快捷回复';
+        delBtn.style.display = 'inline-block';
+        document.getElementById('editId').value = String(rule.id || '');
+        document.getElementById('editGroup').value = normalizeGroupName(rule.groupName);
+        document.getElementById('editKeyword').value = String(rule.keyword || '');
+        document.getElementById('editReply').value = String(rule.replyText || '');
+        document.getElementById('editEnabled').checked = Boolean(rule.enabled);
+        renderEditorSites(Array.isArray(rule.sites) && rule.sites.length ? rule.sites : SITE_OPTIONS);
+      } else {
+        state.editingId = null;
+        title.textContent = '新增快捷回复';
+        delBtn.style.display = 'none';
+        document.getElementById('editId').value = '';
+        document.getElementById('editGroup').value = state.currentGroup === '全部' ? '默认分组' : state.currentGroup;
+        document.getElementById('editKeyword').value = '';
+        document.getElementById('editReply').value = '';
+        document.getElementById('editEnabled').checked = true;
+        renderEditorSites(SITE_OPTIONS);
+      }
+      document.getElementById('editorMask').style.display = 'flex';
+    }
+
+    function closeEditor() {
+      document.getElementById('editorMask').style.display = 'none';
+    }
+
+    async function saveRule() {
+      const groupName = normalizeGroupName(document.getElementById('editGroup').value);
+      const keyword = String(document.getElementById('editKeyword').value || '').trim();
+      const replyText = String(document.getElementById('editReply').value || '').trim();
+      const enabled = document.getElementById('editEnabled').checked;
+      const sites = getEditorSites();
+      if (!groupName || !keyword || !replyText) {
+        setMsg('分组、快捷键、回复内容不能为空');
+        return;
+      }
+
+      const payload = {
+        groupName,
+        keyword,
+        matchPattern: '(.*)',
+        replyText,
+        enabled,
+        priority: 0,
+        sites,
+      };
+
+      if (state.editingId) {
+        await req(`/auto-reply/${state.editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await req('/auto-reply', { method: 'POST', body: JSON.stringify(payload) });
+      }
+
+      closeEditor();
+      await loadList();
+      setMsg('保存成功', false);
+    }
+
+    async function deleteEditingRule() {
+      if (!state.editingId) return;
+      if (!confirm('确认删除当前快捷回复吗？')) return;
+      await req(`/auto-reply/${state.editingId}`, { method: 'DELETE' });
+      closeEditor();
+      await loadList();
+      setMsg('删除成功', false);
+    }
+
+    async function addGroup() {
+      const input = document.getElementById('newGroupInput');
+      const group = normalizeGroupName(input.value);
+      if (!group) return;
+
+      const exists = state.list.some((it) => normalizeGroupName(it.groupName) === group);
+      if (!exists) {
+        await req('/auto-reply', {
+          method: 'POST',
+          body: JSON.stringify({
+            groupName: group,
+            keyword: `group_${Date.now()}`,
+            matchPattern: '(?!)',
+            replyText: '请编辑自动回复内容',
+            enabled: false,
+            priority: 0,
+            sites: SITE_OPTIONS,
+          }),
+        });
+      }
+
+      input.value = '';
+      await loadList();
+      state.currentGroup = group;
+      renderGroupBar();
+      renderTable();
+      setMsg('分组已添加', false);
+    }
+
+    async function deleteGroup() {
+      if (!state.currentGroup || state.currentGroup === '全部') {
+        setMsg('请先选择具体分组后再删除');
+        return;
+      }
+      const target = state.list.filter((it) => normalizeGroupName(it.groupName) === state.currentGroup);
+      if (!target.length) {
+        setMsg('该分组下没有可删除的回复');
+        return;
+      }
+      if (!confirm(`确认删除分组“${state.currentGroup}”及其全部回复吗？`)) return;
+
+      await Promise.all(target.map((it) => req(`/auto-reply/${it.id}`, { method: 'DELETE' })));
+      state.currentGroup = '全部';
+      await loadList();
+      setMsg('分组已删除', false);
+    }
+
+    async function translateReply() {
+      const text = String(document.getElementById('editReply').value || '').trim();
+      if (!text) {
+        setMsg('请先输入回复内容');
+        return;
+      }
+      const target = String(document.getElementById('translateTarget').value || 'ms-MY').trim();
+      const result = await req(`/translation/translate?text=${encodeURIComponent(text)}&target=${encodeURIComponent(target)}&source=auto`, { method: 'GET' });
+      const translatedText = String(result?.translatedText || '').trim();
+      if (!translatedText) {
+        setMsg('翻译失败');
+        return;
+      }
+      document.getElementById('editReply').value = translatedText;
+      setMsg('已替换为翻译内容', false);
+    }
+
+    async function loadList() {
+      const list = await req('/auto-reply');
+      state.list = Array.isArray(list) ? list : [];
+      renderGroupBar();
+      renderTable();
+
+      if (state.createMode) {
+        state.createMode = false;
+        openEditor(null);
+        const url = new URL(window.location.href);
+        url.searchParams.delete('mode');
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+
+    document.getElementById('btnBackChat').addEventListener('click', () => { window.location.href = 'chat.html'; });
+    document.getElementById('btnRefresh').addEventListener('click', () => { loadList().catch((e) => setMsg(e.message || '加载失败')); });
+    document.getElementById('btnAddGroup').addEventListener('click', () => { addGroup().catch((e) => setMsg(e.message || '添加分组失败')); });
+    document.getElementById('newGroupInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addGroup().catch((err) => setMsg(err.message || '添加分组失败'));
+      }
+    });
+    document.getElementById('btnDeleteGroup').addEventListener('click', () => { deleteGroup().catch((e) => setMsg(e.message || '删除分组失败')); });
+    document.getElementById('btnNewReply').addEventListener('click', () => { openEditor(null); });
+
+    document.getElementById('btnCloseEditor').addEventListener('click', closeEditor);
+    document.getElementById('editorMask').addEventListener('click', (e) => {
+      if (e.target.id === 'editorMask') closeEditor();
+    });
+    document.getElementById('btnSaveRule').addEventListener('click', () => { saveRule().catch((e) => setMsg(e.message || '保存失败')); });
+    document.getElementById('btnDeleteRule').addEventListener('click', () => { deleteEditingRule().catch((e) => setMsg(e.message || '删除失败')); });
+    document.getElementById('btnTranslate').addEventListener('click', () => { translateReply().catch((e) => setMsg(e.message || '翻译失败')); });
+
+    initFromQuery();
+    loadList().catch((e) => setMsg(e.message || '加载失败'));
+  </script>
+</body>
+</html>

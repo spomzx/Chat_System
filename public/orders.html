@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>订单系统</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: #f8fafc; color: #1e293b; }
+    .app-header { height: 56px; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; border-bottom: 1px solid #e2e8f0; background: #fff; }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .app-title { margin: 0; font-size: 24px; font-weight: 700; }
+    .header-tabs { display: flex; gap: 8px; }
+    .header-tab { border: 1px solid #dbeafe; background: #fff; color: #475569; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+    .header-tab.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .btn { border: 1px solid #dbeafe; border-radius: 6px; padding: 6px 12px; background: #fff; color: #334155; cursor: pointer; }
+
+    .page { padding: 14px 16px; }
+    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .panel-head { padding: 12px 14px 8px; border-bottom: 1px solid #f1f5f9; }
+    .status-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+    .status-tab { border: none; background: transparent; color: #475569; font-size: 14px; cursor: pointer; padding: 4px 0; border-bottom: 2px solid transparent; }
+    .status-tab.active { color: #2563eb; border-color: #2563eb; font-weight: 600; }
+
+    .filters { padding: 12px 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: #64748b; }
+    .field input, .field select { height: 34px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0 10px; font-size: 13px; color: #334155; background: #fff; }
+    .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+    .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+    .table-wrap { margin-top: 10px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    thead th { background: #f8fafc; color: #475569; font-size: 13px; font-weight: 600; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    tbody td { padding: 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #334155; vertical-align: top; }
+    .amount { color: #1d4ed8; font-weight: 600; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+    .pill.pending { background: #fef3c7; color: #92400e; }
+    .pill.processing { background: #dbeafe; color: #1d4ed8; }
+    .pill.completed { background: #dcfce7; color: #166534; }
+    .pill.cancelled { background: #fee2e2; color: #991b1b; }
+    .muted { color: #64748b; font-size: 12px; }
+    .empty { padding: 18px 12px; text-align: center; color: #64748b; }
+
+    @media (max-width: 1200px) {
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <h1 class="app-title">客服聊天系统</h1>
+      <div class="header-tabs">
+        <button class="header-tab" onclick="window.location.href='chat.html'">会话</button>
+        <button class="header-tab active">订单</button>
+        <button class="header-tab" onclick="window.location.href='auto-reply.html'">自动回复</button>
+        <button class="header-tab" onclick="window.location.href='channel-settings.html'">渠道设置</button>
+        <button class="header-tab" onclick="window.location.href='settings.html'">设置</button>
+        <button class="header-tab" onclick="window.location.href='system-logs.html'">系统日志</button>
+        <button class="header-tab" onclick="window.location.href='user-management.html'">用户管理</button>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn" onclick="window.location.href='settings.html#account'">账户设置</button>
+      <span id="userName" class="muted">--</span>
+      <button id="logoutBtn" class="btn">退出登录</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="status-tabs" id="statusTabs">
+          <button class="status-tab active" data-status="all">全部(<span id="cAll">0</span>)</button>
+          <button class="status-tab" data-status="pending">待处理(<span id="cPending">0</span>)</button>
+          <button class="status-tab" data-status="processing">处理中(<span id="cProcessing">0</span>)</button>
+          <button class="status-tab" data-status="completed">已处理(<span id="cCompleted">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="field">
+          <label>订单编号</label>
+          <input id="fKeyword" placeholder="请输入订单编号/退款编号/客户ID" />
+        </div>
+        <div class="field">
+          <label>店铺</label>
+          <select id="fStore"><option value="">全部店铺</option></select>
+        </div>
+        <div class="field">
+          <label>退款原因</label>
+          <input id="fReason" placeholder="请输入退款原因" />
+        </div>
+        <div class="field">
+          <label>申请金额</label>
+          <div style="display:flex; gap:6px;">
+            <input id="fMin" type="number" placeholder="最小金额" min="0" step="0.01" />
+            <input id="fMax" type="number" placeholder="最大金额" min="0" step="0.01" />
+          </div>
+        </div>
+        <div class="field">
+          <label>申请日期(起)</label>
+          <input id="fStart" type="date" />
+        </div>
+        <div class="field">
+          <label>申请日期(止)</label>
+          <input id="fEnd" type="date" />
+        </div>
+        <div class="actions">
+          <button id="btnSearch" class="btn btn-primary">搜索订单</button>
+          <button id="btnReset" class="btn">清空筛选项</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 30%;">商品</th>
+              <th style="width: 12%;">退款金额</th>
+              <th style="width: 18%;">退货退款原因</th>
+              <th style="width: 12%;">订单状态</th>
+              <th style="width: 18%;">最新状态</th>
+              <th style="width: 10%;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" style="display:none;">暂无订单数据</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:4000';
+
+    const state = {
+      status: 'all',
+      allOrders: [],
+      viewOrders: [],
+    };
+
+    const els = {
+      userName: document.getElementById('userName'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      statusTabs: document.getElementById('statusTabs'),
+      cAll: document.getElementById('cAll'),
+      cPending: document.getElementById('cPending'),
+      cProcessing: document.getElementById('cProcessing'),
+      cCompleted: document.getElementById('cCompleted'),
+      fKeyword: document.getElementById('fKeyword'),
+      fStore: document.getElementById('fStore'),
+      fReason: document.getElementById('fReason'),
+      fMin: document.getElementById('fMin'),
+      fMax: document.getElementById('fMax'),
+      fStart: document.getElementById('fStart'),
+      fEnd: document.getElementById('fEnd'),
+      btnSearch: document.getElementById('btnSearch'),
+      btnReset: document.getElementById('btnReset'),
+      rows: document.getElementById('rows'),
+      empty: document.getElementById('empty'),
+    };
+
+    function authHeaders() {
+      const token = localStorage.getItem('access_token');
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function httpJson(url, options = {}) {
+      const resp = await fetch(url, {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(),
+          ...(options.headers || {}),
+        },
+        ...options,
+      });
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          window.location.href = '/auth.html';
+          throw new Error('401 Unauthorized');
+        }
+        const text = await resp.text().catch(() => '');
+        throw new Error(`${resp.status} ${resp.statusText} ${text}`);
+      }
+      const ct = resp.headers.get('content-type') || '';
+      return ct.includes('application/json') ? resp.json() : resp.text();
+    }
+
+    function toLocalTime(value) {
+      if (!value) return '--';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '--';
+      return date.toLocaleString('zh-CN');
+    }
+
+    function statusLabel(value) {
+      const status = String(value || '').toLowerCase();
+      if (status === 'pending') return '待处理';
+      if (status === 'processing') return '处理中';
+      if (status === 'completed') return '已处理';
+      if (status === 'cancelled') return '已取消';
+      return value || '--';
+    }
+
+    function logisticsLabel(value) {
+      const status = String(value || '').trim().toLowerCase();
+      if (!status || status === '--') return '--';
+      if (status.includes('delivered')) return '已签收';
+      if (status.includes('out_for_delivery') || status.includes('out for delivery')) return '派送中';
+      if (status.includes('in_transit') || status.includes('in transit')) return '运输中';
+      if (status.includes('pending')) return '待发货';
+      if (status.includes('shipped')) return '已发货';
+      if (status.includes('exception') || status.includes('failed')) return '物流异常';
+      return value || '--';
+    }
+
+    function renderCounts() {
+      const list = state.allOrders;
+      els.cAll.textContent = String(list.length);
+      els.cPending.textContent = String(list.filter(o => String(o.status || '').toLowerCase() === 'pending').length);
+      els.cProcessing.textContent = String(list.filter(o => String(o.status || '').toLowerCase() === 'processing').length);
+      els.cCompleted.textContent = String(list.filter(o => String(o.status || '').toLowerCase() === 'completed').length);
+    }
+
+    function renderRows() {
+      const rows = state.viewOrders;
+      if (!rows.length) {
+        els.rows.innerHTML = '';
+        els.empty.style.display = 'block';
+        return;
+      }
+      els.empty.style.display = 'none';
+      els.rows.innerHTML = rows.map((order) => {
+        const itemText = order.items && Array.isArray(order.items) && order.items.length
+          ? `${order.items[0]?.name || order.items[0]?.title || '--'}${order.items.length > 1 ? ` 等${order.items.length}件` : ''}`
+          : (order.orderId || '--');
+        const amount = Number(order.refundAmount ?? order.totalAmount ?? 0).toFixed(2);
+        const status = String(order.status || '').toLowerCase();
+        return `
+          <tr>
+            <td>
+              <div>${itemText}</div>
+              <div class="muted">订单编号: ${order.orderId || '--'}</div>
+              <div class="muted">退款编号: ${order.refundId || '--'}</div>
+            </td>
+            <td class="amount">${order.currency || '฿'}${amount}</td>
+            <td>${order.refundReason || '--'}</td>
+            <td><span class="pill ${status}">${statusLabel(order.orderStatus || order.status)}</span></td>
+            <td>
+              <div>${logisticsLabel(order.logisticsStatus || order.latestStatus || '--')}</div>
+              <div class="muted">来源: ${order.logisticsSource || '渠道物流接口'}（${order.logisticsChannel || 'UNKNOWN'}）</div>
+              <div class="muted">${toLocalTime(order.logisticsUpdatedAt || order.latestStatusAt || order.updatedAt)}</div>
+            </td>
+            <td><button class="btn" data-view-id="${order.id}">查看详情</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      els.rows.querySelectorAll('[data-view-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-view-id');
+          const target = state.viewOrders.find((o) => o.id === id);
+          if (!target) return;
+          alert(JSON.stringify(target, null, 2));
+        });
+      });
+    }
+
+    function collectFilters() {
+      const keyword = String(els.fKeyword.value || '').trim();
+      const storeId = String(els.fStore.value || '').trim();
+      const reason = String(els.fReason.value || '').trim().toLowerCase();
+      const minAmount = String(els.fMin.value || '').trim();
+      const maxAmount = String(els.fMax.value || '').trim();
+      const startDate = String(els.fStart.value || '').trim();
+      const endDate = String(els.fEnd.value || '').trim();
+      return { keyword, storeId, reason, minAmount, maxAmount, startDate, endDate };
+    }
+
+    async function fetchOrders() {
+      const f = collectFilters();
+      const query = new URLSearchParams({ limit: '200' });
+      if (f.storeId) query.set('storeId', f.storeId);
+      if (f.keyword) query.set('keyword', f.keyword);
+      if (f.minAmount) query.set('minAmount', f.minAmount);
+      if (f.maxAmount) query.set('maxAmount', f.maxAmount);
+      if (f.startDate) query.set('startDate', `${f.startDate}T00:00:00.000Z`);
+      if (f.endDate) query.set('endDate', `${f.endDate}T23:59:59.999Z`);
+
+      const all = await httpJson(`${API_BASE}/api/orders?${query.toString()}`);
+      const list = Array.isArray(all) ? all : [];
+      state.allOrders = list;
+
+      const stores = [...new Set(list.map(o => String(o.storeId || '').trim()).filter(Boolean))];
+      const current = els.fStore.value;
+      els.fStore.innerHTML = '<option value="">全部店铺</option>' + stores.map((s) => `<option value="${s}">${s}</option>`).join('');
+      if (stores.includes(current)) {
+        els.fStore.value = current;
+      }
+
+      renderCounts();
+      applyViewFilter();
+    }
+
+    function applyViewFilter() {
+      const f = collectFilters();
+      let list = [...state.allOrders];
+
+      if (state.status !== 'all') {
+        list = list.filter(o => String(o.status || '').toLowerCase() === state.status);
+      }
+      if (f.reason) {
+        list = list.filter(o => String(o.refundReason || '').toLowerCase().includes(f.reason));
+      }
+
+      state.viewOrders = list;
+      renderRows();
+    }
+
+    function bindEvents() {
+      els.statusTabs.querySelectorAll('.status-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const status = tab.getAttribute('data-status') || 'all';
+          state.status = status;
+          els.statusTabs.querySelectorAll('.status-tab').forEach((node) => node.classList.remove('active'));
+          tab.classList.add('active');
+          applyViewFilter();
+        });
+      });
+
+      els.btnSearch.addEventListener('click', fetchOrders);
+      els.btnReset.addEventListener('click', async () => {
+        els.fKeyword.value = '';
+        els.fStore.value = '';
+        els.fReason.value = '';
+        els.fMin.value = '';
+        els.fMax.value = '';
+        els.fStart.value = '';
+        els.fEnd.value = '';
+        state.status = 'all';
+        els.statusTabs.querySelectorAll('.status-tab').forEach((node) => {
+          node.classList.toggle('active', node.getAttribute('data-status') === 'all');
+        });
+        await fetchOrders();
+      });
+
+      els.fKeyword.addEventListener('keydown', async (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          await fetchOrders();
+        }
+      });
+
+      els.logoutBtn.addEventListener('click', async () => {
+        try {
+          await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+        } catch {}
+        localStorage.removeItem('user');
+        localStorage.removeItem('access_token');
+        window.location.href = '/auth.html';
+      });
+    }
+
+    async function init() {
+      const userRaw = localStorage.getItem('user');
+      if (!userRaw) {
+        window.location.href = '/auth.html';
+        return;
+      }
+      try {
+        const user = JSON.parse(userRaw);
+        els.userName.textContent = user?.username || '--';
+      } catch {
+        els.userName.textContent = '--';
+      }
+
+      await httpJson(`${API_BASE}/auth/me`);
+      bindEvents();
+      await fetchOrders();
+    }
+
+    init().catch((err) => {
+      console.error(err);
+      if (String(err?.message || '').includes('401')) return;
+      alert('订单页面初始化失败，请刷新重试');
+    });
+  </script>
+</body>
+</html>

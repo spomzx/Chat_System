@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>用户管理</title>
+  <style>
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Microsoft YaHei',sans-serif; background:#f6f8fb; }
+    .global-header { height:56px; background:#fff; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; justify-content:space-between; padding:0 14px; }
+    .global-left { display:flex; align-items:center; gap:14px; }
+    .global-title { font-size:24px; font-weight:700; color:#111827; }
+    .global-tabs { display:flex; gap:8px; }
+    .global-tab { border:1px solid #dbe1ea; background:#fff; color:#4b5563; border-radius:6px; padding:6px 12px; font-size:13px; cursor:pointer; }
+    .global-tab.active { background:#2563eb; border-color:#2563eb; color:#fff; }
+    .wrap { max-width: 1100px; margin: 16px auto 24px; padding: 0 16px; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .title { font-size:22px; font-weight:600; color:#1f2937; }
+    .btn { border:1px solid #d1d5db; background:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; }
+    .primary { background:#2563eb; color:#fff; border-color:#2563eb; }
+    .card { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; margin-bottom:16px; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { border-bottom:1px solid #f0f0f0; text-align:left; padding:10px; font-size:14px; }
+    th { color:#6b7280; background:#fafafa; }
+    .row { display:flex; gap:12px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+    input,select { border:1px solid #d1d5db; border-radius:8px; padding:8px 10px; font-size:14px; }
+    .msg { margin-top:8px; font-size:13px; color:#ef4444; }
+  </style>
+</head>
+<body>
+  <header class="global-header">
+    <div class="global-left">
+      <div class="global-title">客服聊天系统</div>
+      <div class="global-tabs">
+        <button class="global-tab" onclick="window.location.href='chat.html'">会话</button>
+        <button class="global-tab" onclick="window.location.href='orders.html'">订单</button>
+        <button class="global-tab" onclick="window.location.href='auto-reply.html'">自动回复</button>
+        <button class="global-tab" onclick="window.location.href='channel-settings.html'">渠道设置</button>
+        <button class="global-tab" onclick="window.location.href='settings.html'">设置</button>
+        <button class="global-tab" onclick="window.location.href='system-logs.html'">系统日志</button>
+        <button class="global-tab active">用户管理</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="top">
+      <div class="title">用户管理（超级管理员）</div>
+      <button class="btn" onclick="window.location.href='chat.html'">返回会话</button>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button id="btnRefresh" class="btn">刷新</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>操作</th></tr></thead>
+        <tbody id="userList"></tbody>
+      </table>
+      <div id="listMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <input id="editUserId" type="hidden" />
+      <div class="row">
+        <label>用户名</label>
+        <input id="editUsername" placeholder="输入新用户名" />
+      </div>
+      <div class="row">
+        <label>角色</label>
+        <select id="editRole">
+          <option value="USER">普通用户</option>
+          <option value="ADMIN">管理员</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="btnSave" class="btn primary">保存用户</button>
+      </div>
+      <div id="formMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:4000';
+    const state = { list: [] };
+    const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
+
+    function authHeaders() {
+      const token = localStorage.getItem('access_token');
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function req(path, options = {}) {
+      const resp = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          window.location.href = '/auth.html';
+        }
+        throw new Error(data.message || '请求失败');
+      }
+      return data;
+    }
+
+    function setMsg(id, text) { document.getElementById(id).textContent = text || ''; }
+
+    function roleLabel(role) {
+      const normalized = String(role || '').toUpperCase();
+      if (normalized === 'SUPER_ADMIN') return '超级管理员';
+      if (normalized === 'ADMIN') return '管理员';
+      return '普通用户';
+    }
+
+    function fillEdit(user) {
+      document.getElementById('editUserId').value = String(user.id);
+      document.getElementById('editUsername').value = user.username || '';
+      const roleSelect = document.getElementById('editRole');
+      const userRole = String(user.role || 'USER').toUpperCase();
+      if (userRole === SUPER_ADMIN_ROLE) {
+        roleSelect.innerHTML = '<option value="SUPER_ADMIN">超级管理员（仅代码维护）</option>';
+        roleSelect.value = SUPER_ADMIN_ROLE;
+        roleSelect.disabled = true;
+      } else {
+        roleSelect.disabled = false;
+        roleSelect.innerHTML = [
+          '<option value="USER">普通用户</option>',
+          '<option value="ADMIN">管理员</option>'
+        ].join('');
+        roleSelect.value = userRole === 'ADMIN' ? 'ADMIN' : 'USER';
+      }
+    }
+
+    function render() {
+      const tbody = document.getElementById('userList');
+      if (!state.list.length) {
+        tbody.innerHTML = '<tr><td colspan="4">暂无用户</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.list.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.username}</td>
+          <td>${roleLabel(u.role)}</td>
+          <td><button class="btn" data-edit="${u.id}">编辑</button></td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-edit') || 0);
+          const target = state.list.find(x => Number(x.id) === id);
+          if (target) fillEdit(target);
+        });
+      });
+    }
+
+    async function loadUsers() {
+      setMsg('listMsg', '');
+      try {
+        const list = await req('/auth/users');
+        state.list = Array.isArray(list) ? list : [];
+        render();
+      } catch (e) {
+        setMsg('listMsg', e.message || '加载失败');
+      }
+    }
+
+    async function saveUser() {
+      setMsg('formMsg', '');
+      const userId = Number(document.getElementById('editUserId').value || 0);
+      const newUsername = document.getElementById('editUsername').value.trim();
+      const role = document.getElementById('editRole').value;
+      const target = state.list.find((u) => Number(u.id) === userId);
+      const targetRole = String(target?.role || '').toUpperCase();
+      if (!userId) return setMsg('formMsg', '请先从列表选择用户');
+      if (!newUsername) return setMsg('formMsg', '用户名不能为空');
+
+      if (role === SUPER_ADMIN_ROLE && targetRole !== SUPER_ADMIN_ROLE) {
+        return setMsg('formMsg', '超级管理员不能通过页面增加，只能通过代码维护');
+      }
+
+      await req('/auth/users/update', {
+        method: 'POST',
+        body: JSON.stringify({ userId, newUsername, role }),
+      });
+      await loadUsers();
+      setMsg('formMsg', '保存成功');
+    }
+
+    document.getElementById('btnRefresh').addEventListener('click', loadUsers);
+    document.getElementById('btnSave').addEventListener('click', () => saveUser().catch(e => setMsg('formMsg', e.message || '保存失败')));
+    loadUsers();
+  </script>
+</body>
+</html>
