@@ -3,6 +3,8 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'path';
+import { AppConfigModule } from './config/config.module';
+import { ConfigService } from '@nestjs/config';
 
 import { ConversationModule } from './modules/conversation/conversation.module';
 import { MessageModule } from './modules/message/message.module';
@@ -20,20 +22,23 @@ import { ChannelModule } from './modules/channel/channel.module';
 import { LogsModule } from './modules/logs/logs.module';
 import { DataExportModule } from './modules/data-export/data-export.module';
 
-const isProduction = (process.env.NODE_ENV || '').toLowerCase() === 'production';
-const synchronizeDb = process.env.TYPEORM_SYNCHRONIZE
-  ? process.env.TYPEORM_SYNCHRONIZE.toLowerCase() === 'true'
-  : !isProduction;
-
 @Module({
   imports: [
+    // Configuration
+    AppConfigModule,
+    
+    // Core modules
     EventEmitterModule.forRoot(),
-
-    TypeOrmModule.forRoot({
-      type: 'sqlite',
-      database: 'chat_system.db',
-      autoLoadEntities: true,
-      synchronize: synchronizeDb,
+    TypeOrmModule.forRootAsync({
+      imports: [AppConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        type: 'sqlite',
+        database: configService.get<string>('DATABASE_PATH', 'chat_system.db'),
+        autoLoadEntities: true,
+        synchronize: configService.get<boolean>('TYPEORM_SYNCHRONIZE', false),
+        logging: configService.get('NODE_ENV') !== 'production',
+      }),
+      inject: [ConfigService],
     }),
 
     ServeStaticModule.forRoot({
