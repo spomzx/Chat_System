@@ -1,16 +1,30 @@
-# 项目规则
+# AI Development Rules
 
-这是一个 Node.js 客服系统。
+Project: Chat_System
 
-技术栈：
+Tech Stack
 - Node.js
 - Express
 - SQLite
 
-结构规则：
+Main Entry
+server.js
 
-src/      所有 API
-public/   前端页面
-server.js 服务入口
+Project Structure
+/src        backend API
+/public     frontend
+/dist       build files
 
-AI 修改代码时必须保持结构。
+Rules
+1. Always keep the project runnable
+2. Do not modify node_modules
+3. Do not modify package-lock.json unless necessary
+4. Keep code modular
+5. Follow existing coding style
+
+Git Workflow
+After modifying code run:
+
+git add .
+git commit -m "AI update"
+git push
