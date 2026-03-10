@@ -11,7 +11,17 @@ import { SystemLog } from '../logs/log.entity';
 import { User } from '../user/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Order, Conversation, Message, Coupon, Analytics, SystemLog, User])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Order,
+      Conversation,
+      Message,
+      Coupon,
+      Analytics,
+      SystemLog,
+      User,
+    ]),
+  ],
   controllers: [DataExportController],
   providers: [DataExportService],
 })

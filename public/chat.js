@@ -1,8 +1,6 @@
 // core/public/chat.js
 (() => {
-  const API_BASE = window.location.origin && window.location.origin.startsWith('http')
-    ? window.location.origin
-    : 'http://localhost:4000';
+  const API_BASE = window.API_BASE || window.APP_CONFIG.API_BASE;
 
   const API = {
     list: `${API_BASE}/conversation/list`,
@@ -10,9 +8,9 @@
     send: (id) => `${API_BASE}/message/${encodeURIComponent(id)}/send`,
     markRead: (id) => `${API_BASE}/conversation/${encodeURIComponent(id)}/read`,
     close: (id) => `${API_BASE}/conversation/${id}/close`,
-    test: (id, text) => `${API_BASE}/test/inbound?conversationId=${encodeURIComponent(id)}&text=${encodeURIComponent(text)}`,
+    test: (id, text, channel = 'test') => `${API_BASE}/test/inbound?conversationId=${encodeURIComponent(id)}&text=${encodeURIComponent(text)}&channel=${encodeURIComponent(channel)}`,
     statsToday: `${API_BASE}/stats/today`,
-    sse: `${API_BASE}/events`,
+    sse: `${API_BASE}/api/v1/events`,
     claim: `${API_BASE}/agent/claim`,
     release: `${API_BASE}/agent/release`,
     heartbeat: `${API_BASE}/agent/heartbeat`,
@@ -1845,7 +1843,7 @@
     try {
       const userData = JSON.parse(user);
       // 强校验：避免 localStorage 残留导致的 401 循环
-      const profile = await httpJson(`${API_BASE}/auth/me`);
+      const profile = await httpJson(`${API_BASE}/api/v1/auth/me`);
       const normalized = profile && profile.username ? profile : userData;
       localStorage.setItem('user', JSON.stringify(normalized));
       return normalized;
@@ -1861,7 +1859,7 @@
   async function logout() {
     console.log('退出登录按钮被点击');
     try {
-      await fetch('/auth/logout', {
+      await fetch(`${API_BASE}/api/v1/auth/logout`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -1960,17 +1958,16 @@
       
       // 使用测试端点发送IN类型消息来创建会话
       const testText = '欢迎测试客服系统！这是一条测试消息。';
-      const testUrl = `${API_BASE}/test/inbound?conversationId=${encodeURIComponent(conversationId)}&text=${encodeURIComponent(testText)}&channel=test`;
+      const testUrl = API.test(conversationId, testText, 'test');
       
       console.log('开始创建测试会话:', conversationId);
       console.log('调用测试端点:', testUrl);
       
-      const response = await fetch(testUrl);
-      const result = await response.json();
+      const result = await httpJson(testUrl, { method: 'GET' });
       
       console.log('测试会话创建响应:', result);
       
-      if (result.ok) {
+      if (result && result.ok) {
         console.log('测试会话创建成功:', conversationId);
         return conversationId;
       } else {

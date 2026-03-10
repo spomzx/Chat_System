@@ -554,6 +554,8 @@
       }
     }
   </style>
+
+  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <header class="global-header">
@@ -1035,10 +1037,7 @@
   <div id="notification-message" class="notification"></div>
 
   <script>
-    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin
-      : 'http://localhost:4000';
-    const userScope = {
+        const userScope = {
       accountOnly: false,
     };
 
@@ -1128,16 +1127,8 @@
       }
     }
 
-    // 侧边栏切换
-    document.querySelectorAll('.sidebar-item').forEach(item => {
-      item.addEventListener('click', () => {
-        const sectionId = item.getAttribute('data-section');
-        switchSection(sectionId);
-      });
-    });
-
     async function requestJson(path, options = {}) {
-      const response = await fetch(`${API_BASE}${path}`, {
+      const response = await fetch(`${window.API_BASE || window.APP_CONFIG.API_BASE}${path}`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
@@ -1203,7 +1194,7 @@
           const originalText = saveUsernameBtn.textContent;
           saveUsernameBtn.textContent = '保存中...';
           try {
-            const data = await requestJson('/auth/change-username', {
+            const data = await requestJson('/api/auth/change-username', {
               method: 'POST',
               body: JSON.stringify({ newUsername })
             });
@@ -1244,7 +1235,7 @@
           const originalText = changePasswordBtn.textContent;
           changePasswordBtn.textContent = '提交中...';
           try {
-            await requestJson('/auth/change-password', {
+            await requestJson('/api/auth/change-password', {
               method: 'POST',
               body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
             });
@@ -1451,6 +1442,14 @@
     window.onload = function() {
       loadSettings();
       initAccountSettings();
+
+      // 侧边栏切换
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const sectionId = item.getAttribute('data-section');
+          switchSection(sectionId);
+        });
+      });
 
       const hashSection = (window.location.hash || '').replace('#', '').trim();
       if (hashSection) {

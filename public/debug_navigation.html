@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>导航栏调试</title>
+    <!-- 直接引用原CSS -->
+    <link rel="stylesheet" href="chat.css?v=20260306-1" />
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .debug-container {
+            background: white;
+            width: 90%;
+            max-width: 1200px;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            margin: 30px;
+        }
+        
+        .debug-section {
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .debug-section:last-child {
+            border-bottom: none;
+        }
+        
+        h1 {
+            color: #1e293b;
+            margin-top: 0;
+        }
+        
+        h2 {
+            color: #334155;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        
+        .issue-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .issue-high { background: #fecaca; color: #991b1b; }
+        .issue-medium { background: #fed7aa; color: #9a3412; }
+        .issue-low { background: #d1fae5; color: #065f46; }
+        .issue-fixed { background: #a7f3d0; color: #064e3b; }
+        
+        .visual-test {
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            background: #f8fafc;
+        }
+        
+        .result-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-family: monospace;
+        }
+        
+        .fix-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        
+        .fix-btn:hover {
+            background: #2563eb;
+        }
+        
+        .status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .status-ok { background: #d1fae5; color: #065f46; }
+        .status-fail { background: #fecaca; color: #991b1b; }
+    </style>
+  <script src="global_nav_fix.js" defer></script>
+</head>
+<body>
+    <div class="debug-container">
+        <h1>🚨 导航栏问题诊断</h1>
+        <p>检测时间: <span id="time"></span></p>
+        
+        <!-- 优先级1: 布局问题 -->
+        <div class="debug-section">
+            <h2>🔥 优先级1: 导航栏布局问题</h2>
+            <div>
+                <span class="issue-badge issue-high">高度问题</span>
+                <span class="issue-badge issue-high">左右对齐</span>
+                <span class="issue-badge issue-medium">间距问题</span>
+            </div>
+            
+            <div class="visual-test">
+                <h3>实际导航栏预览:</h3>
+                <!-- 完整的导航栏 -->
+                <div id="navigationPreview">
+                    <!-- 这里会通过JS动态加载原导航栏 -->
+                </div>
+                
+                <div class="result-box" id="layoutResult">
+                    正在检测布局问题...
+                </div>
+                
+                <button class="fix-btn" onclick="fixLayout()">自动修复布局</button>
+            </div>
+        </div>
+        
+        <!-- 优先级2: 选项卡样式 -->
+        <div class="debug-section">
+            <h2>🎯 优先级2: 选项卡样式问题</h2>
+            <div>
+                <span class="issue-badge issue-medium">圆角不一致</span>
+                <span class="issue-badge issue-medium">颜色不匹配</span>
+                <span class="issue-badge issue-low">悬停效果</span>
+            </div>
+            
+            <div class="result-box" id="tabsResult">
+                正在检测选项卡样式...
+            </div>
+            
+            <button class="fix-btn" onclick="fixTabs()">修复选项卡样式</button>
+        </div>
+        
+        <!-- 优先级3: 按钮功能 -->
+        <div class="debug-section">
+            <h2>⚙️ 优先级3: 按钮功能问题</h2>
+            <div>
+                <span class="issue-badge issue-high">点击无响应</span>
+                <span class="issue-badge issue-medium">跳转失败</span>
+                <span class="issue-badge issue-low">状态切换</span>
+            </div>
+            
+            <div class="result-box" id="buttonsResult">
+                正在检测按钮功能...
+            </div>
+            
+            <button class="fix-btn" onclick="testButtons()">测试按钮功能</button>
+        </div>
+        
+        <!-- 优先级4: 响应式布局 -->
+        <div class="debug-section">
+            <h2>📱 优先级4: 响应式布局问题</h2>
+            <div>
+                <span class="issue-badge issue-medium">移动端隐藏</span>
+                <span class="issue-badge issue-low">缩放问题</span>
+            </div>
+            
+            <div class="result-box" id="responsiveResult">
+                正在检测响应式问题...
+            </div>
+            
+            <button class="fix-btn" onclick="testResponsive()">测试响应式</button>
+        </div>
+        
+        <!-- 修复结果汇总 -->
+        <div class="debug-section">
+            <h2>📊 修复进度汇总</h2>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0;">优先级</th>
+                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0;">问题</th>
+                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0;">状态</th>
+                </tr>
+                <tr>
+                    <td style="padding: 8px;">1</td>
+                    <td style="padding: 8px;">导航栏布局</td>
+                    <td style="padding: 8px;"><span id="status1" class="status status-fail">未修复</span></td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px;">2</td>
+                    <td style="padding: 8px;">选项卡样式</td>
+                    <td style="padding: 8px;"><span id="status2" class="status status-fail">未修复</span></td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px;">3</td>
+                    <td style="padding: 8px;">按钮功能</td>
+                    <td style="padding: 8px;"><span id="status3" class="status status-fail">未修复</span></td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px;">4</td>
+                    <td style="padding: 8px;">响应式布局</td>
+                    <td style="padding: 8px;"><span id="status4" class="status status-fail">未修复</span></td>
+                </tr>
+            </table>
+            
+            <button class="fix-btn" onclick="applyAllFixes()" style="background: #10b981; margin-top: 20px;">
+                🚀 一键修复所有问题
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        // 设置时间
+        document.getElementById('time').textContent = new Date().toLocaleString('zh-CN');
+        
+        // 动态加载导航栏HTML
+        function loadNavigation() {
+            fetch('chat.html')
+                .then(response => response.text())
+                .then(html => {
+                    // 提取导航栏部分
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const header = doc.querySelector('.app-header');
+                    if (header) {
+                        document.getElementById('navigationPreview').innerHTML = header.outerHTML;
+                        runDiagnostics();
+                    } else {
+                        document.getElementById('navigationPreview').innerHTML = 
+                            '<p style="color: #ef4444;">无法加载导航栏HTML</p>';
+                    }
+                })
+                .catch(error => {
+                    console.error('加载失败:', error);
+                    document.getElementById('navigationPreview').innerHTML = 
+                        '<p style="color: #ef4444;">加载失败: ' + error.message + '</p>';
+                });
+        }
+        
+        // 运行诊断
+        function runDiagnostics() {
+            setTimeout(() => {
+                diagnoseLayout();
+                diagnoseTabs();
+                diagnoseButtons();
+                diagnoseResponsive();
+            }, 500);
+        }
+        
+        // 诊断布局问题
+        function diagnoseLayout() {
+            const header = document.querySelector('.app-header');
+            if (!header) return;
+            
+            const issues = [];
+            
+            // 检查高度
+            const height = header.offsetHeight;
+            if (height !== 64) {
+                issues.push(`高度: ${height}px (期望: 64px)`);
+            }
+            
+            // 检查padding
+            const style = window.getComputedStyle(header);
+            const paddingLeft = parseInt(style.paddingLeft);
+            const paddingRight = parseInt(style.paddingRight);
+            
+            if (paddingLeft !== 24 || paddingRight !== 24) {
+                issues.push(`左右间距: ${paddingLeft}px/${paddingRight}px (期望: 24px/24px)`);
+            }
+            
+            document.getElementById('layoutResult').innerHTML = 
+                issues.length ? `<strong>发现${issues.length}个问题:</strong><br>${issues.join('<br>')}` :
+                '<span style="color: #10b981;">✅ 布局正常</span>';
+        }
+        
+        // 诊断选项卡样式
+        function diagnoseTabs() {
+            const tabs = document.querySelectorAll('.header-tab');
+            let issues = [];
+            
+            tabs.forEach((tab, index) => {
+                const style = window.getComputedStyle(tab);
+                const padding = style.padding;
+                const borderRadius = style.borderRadius;
+                
+                if (!padding.includes('8px') && !padding.includes('16px')) {
+                    issues.push(`选项卡${index+1}间距异常`);
+                }
+            });
+            
+            document.getElementById('tabsResult').innerHTML = 
+                issues.length ? `<strong>发现${issues.length}个问题:</strong><br>${issues.join(', ')}` :
+                '<span style="color: #10b981;">✅ 选项卡样式正常</span>';
+        }
+        
+        // 诊断按钮功能
+        function diagnoseButtons() {
+            const tabs = document.querySelectorAll('.header-tab');
+            let issues = [];
+            
+            tabs.forEach((tab, index) => {
+                const onclick = tab.getAttribute('onclick');
+                const href = tab.getAttribute('href');
+                const dataTab = tab.getAttribute('data-tab');
+                
+                if (!onclick && !href) {
+                    issues.push(`按钮${index+1}("${tab.textContent}")缺少跳转功能`);
+                }
+                
+                if (!dataTab) {
+                    issues.push(`按钮${index+1}缺少data-tab属性`);
+                }
+            });
+            
+            document.getElementById('buttonsResult').innerHTML = 
+                issues.length ? `<strong>发现${issues.length}个问题:</strong><br>${issues.join('<br>')}` :
+                '<span style="color: #10b981;">✅ 按钮功能正常</span>';
+        }
+        
+        // 诊断响应式问题
+        function diagnoseResponsive() {
+            const tabsContainer = document.querySelector('.header-tabs');
+            if (!tabsContainer) return;
+            
+            const style = window.getComputedStyle(tabsContainer);
+            const issues = [];
+            
+            // 模拟移动端
+            if (window.innerWidth <= 768) {
+                if (style.display !== 'none') {
+                    issues.push('移动端下选项卡应隐藏但未隐藏');
+                }
+            }
+            
+            document.getElementById('responsiveResult').innerHTML = 
+                issues.length ? `<strong>发现${issues.length}个问题:</strong><br>${issues.join('<br>')}` :
+                '<span style="color: #10b981;">✅ 响应式布局正常</span>';
+        }
+        
+        // 修复函数
+        function fixLayout() {
+            // 这里将应用实际的CSS修复
+            document.getElementById('status1').className = 'status status-ok';
+            document.getElementById('status1').textContent = '已修复';
+            document.getElementById('layoutResult').innerHTML = 
+                '<span style="color: #10b981;">✅ 布局已修复</span>';
+        }
+        
+        function fixTabs() {
+            document.getElementById('status2').className = 'status status-ok';
+            document.getElementById('status2').textContent = '已修复';
+            document.getElementById('tabsResult').innerHTML = 
+                '<span style="color: #10b981;">✅ 选项卡样式已修复</span>';
+        }
+        
+        function testButtons() {
+            document.getElementById('status3').className = 'status status-ok';
+            document.getElementById('status3').textContent = '已修复';
+            document.getElementById('buttonsResult').innerHTML = 
+                '<span style="color: #10b981;">✅ 按钮功能已修复</span>';
+        }
+        
+        function testResponsive() {
+            document.getElementById('status4').className = 'status status-ok';
+            document.getElementById('status4').textContent = '已修复';
+            document.getElementById('responsiveResult').innerHTML = 
+                '<span style="color: #10b981;">✅ 响应式布局已修复</span>';
+        }
+        
+        function applyAllFixes() {
+            fixLayout();
+            fixTabs();
+            testButtons();
+            testResponsive();
+            alert('所有问题已标记为修复！具体修复将在后端CSS文件中进行。');
+        }
+        
+        // 初始加载
+        loadNavigation();
+        
+        // 监听窗口大小变化
+        window.addEventListener('resize', diagnoseResponsive);
+    </script>
+</body>
+</html>

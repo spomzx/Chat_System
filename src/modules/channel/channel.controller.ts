@@ -1,4 +1,15 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ChannelService } from './channel.service';
 
@@ -14,7 +25,12 @@ export class ChannelController {
 
   @Post()
   async create(
-    @Body() body: { channelType?: string; storeName?: string; storeCode?: string },
+    @Body()
+    body: {
+      channelType?: string;
+      storeName?: string;
+      storeCode?: string;
+    },
   ) {
     const channelType = String(body?.channelType || '').trim();
     const storeName = String(body?.storeName || '').trim();

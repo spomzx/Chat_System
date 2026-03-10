@@ -1,4 +1,12 @@
-import { Controller, ForbiddenException, Get, Headers, Query, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Headers,
+  Query,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { TranslationService } from './translation.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -7,7 +15,10 @@ export class TranslationController {
   constructor(private readonly translationService: TranslationService) {}
 
   private isPublicMetricsEnabled(): boolean {
-    return (process.env.TRANSLATION_METRICS_PUBLIC || '').trim().toLowerCase() === 'true';
+    return (
+      (process.env.TRANSLATION_METRICS_PUBLIC || '').trim().toLowerCase() ===
+      'true'
+    );
   }
 
   @Get('translate')
@@ -18,7 +29,12 @@ export class TranslationController {
     @Query('source') source?: string,
     @Query('provider') provider?: string,
   ): Promise<{ translatedText: string }> {
-    const translatedText = await this.translationService.translate(text, target, source || 'auto', provider || '');
+    const translatedText = await this.translationService.translate(
+      text,
+      target,
+      source || 'auto',
+      provider || '',
+    );
     return { translatedText };
   }
 

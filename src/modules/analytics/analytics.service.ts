@@ -16,15 +16,20 @@ type SourceKey =
 @Injectable()
 export class AnalyticsService {
   constructor(
-    @InjectRepository(Analytics) private analyticsRepository: Repository<Analytics>
+    @InjectRepository(Analytics)
+    private analyticsRepository: Repository<Analytics>,
   ) {}
 
   private pickSource(req: any): SourceKey {
     const u = (req.originalUrl || req.url || '').toString().toLowerCase();
-    const ref = (req.headers?.referer || req.headers?.referrer || '').toString().toLowerCase();
+    const ref = (req.headers?.referer || req.headers?.referrer || '')
+      .toString()
+      .toLowerCase();
     const q = req.query || {};
 
-    const srcQ = (q.src || q.source || q.utm_source || '').toString().toLowerCase();
+    const srcQ = (q.src || q.source || q.utm_source || '')
+      .toString()
+      .toLowerCase();
 
     const hint = `${srcQ} ${ref} ${u}`;
 
@@ -41,7 +46,9 @@ export class AnalyticsService {
 
   async track(req: any) {
     const ip =
-      (req.headers?.['x-forwarded-for']?.toString().split(',')[0] || '').trim() ||
+      (
+        req.headers?.['x-forwarded-for']?.toString().split(',')[0] || ''
+      ).trim() ||
       req.ip ||
       req.socket?.remoteAddress ||
       'unknown_ip';
@@ -55,8 +62,8 @@ export class AnalyticsService {
       where: {
         ip,
         userAgent: ua,
-        source
-      }
+        source,
+      },
     });
 
     if (!existing) {
@@ -64,7 +71,7 @@ export class AnalyticsService {
         source,
         ip,
         userAgent: ua,
-        url
+        url,
       });
       await this.analyticsRepository.save(analytics);
     }
@@ -77,7 +84,8 @@ export class AnalyticsService {
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 
-    const analytics = await this.analyticsRepository.createQueryBuilder('analytics')
+    const analytics = await this.analyticsRepository
+      .createQueryBuilder('analytics')
       .where('analytics.createdAt >= :today', { today })
       .andWhere('analytics.createdAt < :tomorrow', { tomorrow })
       .getMany();
@@ -94,7 +102,8 @@ export class AnalyticsService {
     };
 
     for (const record of analytics) {
-      uniqueBySource[record.source as SourceKey] = (uniqueBySource[record.source as SourceKey] || 0) + 1;
+      uniqueBySource[record.source as SourceKey] =
+        (uniqueBySource[record.source as SourceKey] || 0) + 1;
     }
 
     const totalUnique = analytics.length;
@@ -113,16 +122,25 @@ export class AnalyticsService {
       const ip = `test_ip_${i}`;
       const ua = `test_ua_${i}`;
       const url = '/test';
-      
+
       // 随机分配渠道
-      const sources: SourceKey[] = ['direct', 'tiktok', 'facebook', 'instagram', 'google', 'shopee', 'lazada', 'other'];
+      const sources: SourceKey[] = [
+        'direct',
+        'tiktok',
+        'facebook',
+        'instagram',
+        'google',
+        'shopee',
+        'lazada',
+        'other',
+      ];
       const randomSource = sources[Math.floor(Math.random() * sources.length)];
 
       const analytics = this.analyticsRepository.create({
         source: randomSource,
         ip,
         userAgent: ua,
-        url
+        url,
       });
       await this.analyticsRepository.save(analytics);
     }
@@ -140,7 +158,7 @@ export class AnalyticsService {
         source: 'tiktok',
         ip,
         userAgent: ua,
-        url
+        url,
       });
       await this.analyticsRepository.save(analytics);
     }

@@ -30,6 +30,8 @@
     .empty { padding: 20px; text-align: center; color: #6b7280; }
     .msg { margin: 10px 0; color: #dc2626; }
   </style>
+
+  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <header class="global-header">
@@ -86,11 +88,7 @@
   <script>
       let currentCategory = 'USER_USAGE';
 
-    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin
-      : 'http://localhost:4000';
-
-    function getAuthHeaders() {
+        function getAuthHeaders() {
       const token = localStorage.getItem('access_token');
       if (!token) return {};
       return { Authorization: `Bearer ${token}` };
@@ -141,8 +139,8 @@
       else if (action === 'inbound_message') {
         behavior = stepLabel ? `接收客户消息（${stepLabel}）` : '接收客户消息';
       }
-      else if (action.includes('login') || path.includes('/auth/login')) behavior = '登录了系统';
-      else if (action.includes('logout') || path.includes('/auth/logout')) behavior = '退出了系统';
+      else if (action.includes('login') || path.includes('/auth/login') || path.includes('/api/v1/auth/login')) behavior = '登录了系统';
+      else if (action.includes('logout') || path.includes('/auth/logout') || path.includes('/api/v1/auth/logout')) behavior = '退出了系统';
       else if ((path.includes('/message/') || path.includes('/conversation/')) && action.includes('send')) behavior = '回复了客户';
       else if (path.includes('/message/') && action.includes('create')) behavior = '创建了消息';
       else if (path.includes('/conversation/') && action.includes('read')) behavior = '标记了会话为已读';
@@ -217,7 +215,7 @@
       return behavior;
     }
     async function requestJson(path) {
-      const response = await fetch(`${API_BASE}${path}`, {
+      const response = await fetch(`${window.API_BASE || window.APP_CONFIG.API_BASE}${path}`, {
         credentials: 'include',
         headers: {
           ...getAuthHeaders(),
@@ -244,7 +242,7 @@
     }
 
     async function ensureAdmin() {
-      const me = await requestJson('/auth/me');
+      const me = await requestJson('/api/v1/auth/me');
       if (!me || !me.isAdmin) {
         throw new Error('仅管理员可访问系统日志');
       }
@@ -370,7 +368,10 @@
       }
     }
 
-    init();
+    // 等待DOM加载完成
+    window.onload = function() {
+      init();
+    };
   </script>
 </body>
 </html>

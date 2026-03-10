@@ -47,6 +47,8 @@
       .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
+
+  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -134,11 +136,7 @@
   </main>
 
   <script>
-    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin
-      : 'http://localhost:4000';
-
-    const state = {
+        const state = {
       status: 'all',
       allOrders: [],
       viewOrders: [],
@@ -293,7 +291,7 @@
       if (f.startDate) query.set('startDate', `${f.startDate}T00:00:00.000Z`);
       if (f.endDate) query.set('endDate', `${f.endDate}T23:59:59.999Z`);
 
-      const all = await httpJson(`${API_BASE}/api/orders?${query.toString()}`);
+      const all = await httpJson(`${window.API_BASE || window.APP_CONFIG.API_BASE}/api/orders?${query.toString()}`);
       const list = Array.isArray(all) ? all : [];
       state.allOrders = list;
 
@@ -359,7 +357,7 @@
 
       els.logoutBtn.addEventListener('click', async () => {
         try {
-          await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+          await fetch(`${window.API_BASE || window.APP_CONFIG.API_BASE}/api/v1/auth/logout`, { method: 'POST', credentials: 'include' });
         } catch {}
         localStorage.removeItem('user');
         localStorage.removeItem('access_token');
@@ -380,7 +378,7 @@
         els.userName.textContent = '--';
       }
 
-      await httpJson(`${API_BASE}/auth/me`);
+      await httpJson(`${window.API_BASE || window.APP_CONFIG.API_BASE}/api/v1/auth/me`);
       bindEvents();
       await fetchOrders();
     }

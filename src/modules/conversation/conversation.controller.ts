@@ -1,8 +1,17 @@
 import { ConversationService } from './conversation.service';
-import { Controller, Get, Param, Post, Body, UseGuards, Req, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Post,
+  Body,
+  UseGuards,
+  Req,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-@Controller('conversation')
+@Controller({ path: 'conversation', version: '1' })
 @UseGuards(JwtAuthGuard)
 export class ConversationController {
   constructor(private readonly conversationService: ConversationService) {}

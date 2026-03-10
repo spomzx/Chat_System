@@ -11,6 +11,11 @@
 - Socket.IO
 - NestJS
 - TypeScript
+- PostgreSQL / SQLite
+- RabbitMQ
+- Redis
+- Docker
+- Docker Compose
 
 ## 安装依赖
 
@@ -58,8 +63,11 @@ npm run start:dev
 
 ## 访问地址
 
-- Express + Socket.IO 服务器：http://localhost:3001
+- Express + Socket.IO 服务器：http://localhost:4000
 - NestJS 服务器：http://localhost:4000
+- API文档（Swagger）：http://localhost:4000/api/docs
+- RabbitMQ管理界面：http://localhost:15672 (guest/guest)
+- Grafana监控面板：http://localhost:3000 (admin/admin)
 
 ## 目录结构
 
@@ -68,6 +76,12 @@ npm run start:dev
 - `server.js` - Express + Socket.IO 服务器
 - `package.json` - 项目配置和依赖
 - `.env.example` - 环境变量示例
+- `Dockerfile` - Docker容器构建配置
+- `docker-compose.yml` - Docker Compose多服务编排
+- `nginx.conf` - Nginx反向代理配置
+- `prometheus.yml` - Prometheus监控配置
+- `logstash.conf` - Logstash日志处理配置
+- `init-db.sql` - 数据库初始化脚本
 
 ## 功能说明
 
@@ -78,11 +92,131 @@ npm run start:dev
 - 消息管理
 - 对话管理
 - 渠道绑定管理（渠道设置）
+- 管理面板仪表板
+- 消息队列集成（RabbitMQ）
+- 监控和告警系统
+- API版本控制
+- 统一错误处理
+- 速率限制
+- 健康检查
+- 缓存管理
+- 结构化日志记录
+- Sentry错误监控
+
+## 容器化部署
+
+### 使用Docker Compose部署完整环境
+
+```bash
+# 启动所有服务
+docker-compose up -d
+
+# 查看服务状态
+docker-compose ps
+
+# 查看日志
+docker-compose logs -f customer-service
+
+# 停止所有服务
+docker-compose down
+
+# 停止并删除所有数据卷
+docker-compose down -v
+```
+
+### 服务说明
+
+1. **customer-service** - 客服系统主应用（端口：4000）
+2. **postgres** - PostgreSQL数据库（端口：5432）
+3. **rabbitmq** - RabbitMQ消息队列（端口：5672, 15672）
+4. **redis** - Redis缓存（端口：6379）
+5. **nginx** - Nginx反向代理（端口：80）
+6. **prometheus** - Prometheus监控（端口：9090）
+7. **grafana** - Grafana仪表板（端口：3000）
+8. **elasticsearch** - Elasticsearch日志存储（端口：9200）
+9. **kibana** - Kibana日志界面（端口：5601）
+10. **logstash** - Logstash日志处理（端口：5000, 5044）
+
+### 环境变量配置
+
+重要环境变量说明：
+
+```bash
+# 数据库配置
+DATABASE_TYPE=postgres
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_USERNAME=postgres
+POSTGRES_PASSWORD=postgres_password
+POSTGRES_DATABASE=customer_service
+
+# JWT配置
+JWT_SECRET=your_jwt_secret_key_here
+JWT_EXPIRES_IN=7d
+
+# RabbitMQ配置
+RABBITMQ_HOST=rabbitmq
+RABBITMQ_PORT=5672
+RABBITMQ_USERNAME=guest
+RABBITMQ_PASSWORD=guest
+
+# Sentry配置
+SENTRY_DSN=your_sentry_dsn_here
+SENTRY_ENVIRONMENT=production
+
+# 应用配置
+NODE_ENV=production
+PORT=4000
+CORS_ORIGINS=http://localhost:3000,http://localhost:4000
+API_PREFIX=api
+LOG_LEVEL=info
+```
+
+### 数据库初始化
+
+首次启动时，PostgreSQL容器会自动执行 `init-db.sql` 脚本，创建必要的表结构和默认数据。
+
+### 监控和日志
+
+1. **应用监控**：访问 http://localhost:9090 (Prometheus) 查看指标
+2. **仪表板**：访问 http://localhost:3000 (Grafana) 查看可视化仪表板
+3. **日志查看**：访问 http://localhost:5601 (Kibana) 查看和分析日志
+4. **消息队列**：访问 http://localhost:15672 (RabbitMQ管理界面)
+
+### 健康检查
+
+- 应用健康检查：`GET http://localhost:4000/api/health`
+- 就绪检查：`GET http://localhost:4000/api/health/readiness`
+- 通过Nginx代理：`GET http://localhost/health`
+
+### 构建自定义镜像
+
+```bash
+# 构建镜像
+docker build -t customer-service:latest .
+
+# 运行单个容器
+docker run -d \
+  --name customer-service \
+  -p 4000:4000 \
+  --env-file .env \
+  customer-service:latest
+```
+
+### Kubernetes部署（可选）
+
+项目已准备好Kubernetes部署配置，包含：
+- Deployment配置
+- Service配置
+- ConfigMap配置
+- Secret配置
+- Ingress配置
+- Horizontal Pod Autoscaler配置
 
 ## 注意事项
 
 - 确保 Node.js 版本 >= 18.0.0
-- 确保端口 4000 和 3001 未被占用
+- 确保端口 4000 未被占用
 - 生产环境中必须设置 `JWT_SECRET`，并通过 `httpOnly Cookie` 传递登录态
 - 生产环境默认关闭 TypeORM 自动同步（`NODE_ENV=production`），可通过 `TYPEORM_SYNCHRONIZE=true|false` 显式覆盖
 - 翻译服务密钥仅配置在服务端环境变量（`BAIDU_APPID`、`BAIDU_KEY`），前端不应保存密钥
@@ -100,7 +234,7 @@ npm run start:dev
 - 支持智能体自动接入（Webhook 入站触发）：`AUTO_AGENT_ENABLED=true` 时，未被人工领取的会话将由智能体自动回复；支持运行时切换模型，无需改代码。可通过 `AUTO_AGENT_PROVIDER` 选择 `openai_compatible` 或 `webhook`
 - 当 `AUTO_AGENT_PROVIDER=openai_compatible`：使用 `AUTO_AGENT_MODEL`、`AUTO_AGENT_BASE_URL`、`AUTO_AGENT_API_KEY`、`AUTO_AGENT_TEMPERATURE`、`AUTO_AGENT_MAX_TOKENS`、`AUTO_AGENT_SYSTEM_PROMPT`
 - 当 `AUTO_AGENT_PROVIDER=webhook`：使用 `AUTO_AGENT_WEBHOOK_URL`（返回字段兼容 `reply/replyText/text/message`）
-- 智能体默认会“按用户来信语言回复”（例如英文来信默认英文回，不强制中文）
+- 智能体默认会"按用户来信语言回复"（例如英文来信默认英文回，不强制中文）
 - 可通过 `AUTO_AGENT_FORCE_REPLY_LANGUAGE=true` 强制同语种发送（即使模型/回调返回中文，也会在发送前翻译为用户来信语言）
 - 智能体调用失败时将回退到同语种默认文案；若设置 `AUTO_AGENT_FALLBACK_TEXT` 则使用该文案覆盖默认回退，超时统一受 `AUTO_AGENT_TIMEOUT_MS` 控制
 - 渠道设置接口（需登录）：`GET /channel`、`POST /channel`、`PUT /channel/:id/toggle`、`DELETE /channel/:id`
@@ -191,3 +325,34 @@ set API_BASE=
 set SERVER_BASE=
 set AUTH_BASE=
 ```
+
+## 优化和新增功能
+
+### 已完成的高优先级优化
+
+1. **WebSocket实时通信集成** - 使用Socket.IO实现实时消息推送
+2. **管理面板仪表板** - 提供系统概览和实时数据监控
+3. **API文档完善** - 集成Swagger/OpenAPI文档
+4. **测试覆盖率提升** - 单元测试和集成测试覆盖
+5. **微服务架构改造** - 设计微服务拆分方案
+6. **消息队列集成** - 使用RabbitMQ处理异步任务
+7. **容器化部署** - Docker和Docker Compose配置
+
+### 技术特性
+
+- **类型安全**：TypeScript严格模式，减少运行时错误
+- **模块化设计**：符合NestJS最佳实践的模块化架构
+- **安全性**：JWT认证、速率限制、输入验证
+- **可观测性**：结构化日志、指标收集、分布式追踪
+- **可扩展性**：支持水平扩展、消息队列、缓存层
+- **监控告警**：集成Prometheus、Grafana、Sentry
+- **容器化**：完整的Docker生态支持
+
+### 后续计划
+
+- 智能客服功能（AI对话）
+- 多租户支持
+- 移动端应用
+- 语音客服集成
+- 视频客服支持
+- 更丰富的报表和分析功能

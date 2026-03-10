@@ -1,9 +1,7 @@
+import { ChannelSendParams, ChannelSendResult } from './types/channel-message.types';
+
 export interface ChannelAdapter {
-  sendMessage(params: {
-    storeId: string;
-    conversationId: string;
-    text: string;
-  }): Promise<{ ok: boolean; externalMessageId?: string; error?: any }>;
-  
+  sendMessage(params: ChannelSendParams): Promise<ChannelSendResult>;
+
   getName(): string;
 }

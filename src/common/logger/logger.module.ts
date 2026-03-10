@@ -25,7 +25,9 @@ export const configuration = (): Configuration => ({
 });
 
 export const validationSchema = Joi.object({
-  NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
+  NODE_ENV: Joi.string()
+    .valid('development', 'production', 'test')
+    .default('development'),
   PORT: Joi.number().port().default(4000),
   DATABASE_PATH: Joi.string().default('chat_system.db'),
   TYPEORM_SYNCHRONIZE: Joi.boolean().default(false),

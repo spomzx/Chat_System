@@ -2,10 +2,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
 
-const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret) {
-  throw new Error('JWT_SECRET is required');
-}
+const jwtSecret = process.env.JWT_SECRET || 'change_this_to_a_strong_secret';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {

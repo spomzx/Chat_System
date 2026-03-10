@@ -8,7 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User, UserRole } from '../user/user.entity';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
@@ -34,7 +34,9 @@ export class AuthService {
     return UserRole.USER;
   }
 
-  private buildAuthUser(user: Partial<User> & { id: number; username: string }): {
+  private buildAuthUser(
+    user: Partial<User> & { id: number; username: string },
+  ): {
     id: number;
     username: string;
     role: UserRole;
@@ -99,7 +101,9 @@ export class AuthService {
   }
 
   async register(username: string, password: string) {
-    const existingUser = await this.userRepository.findOne({ where: { username } });
+    const existingUser = await this.userRepository.findOne({
+      where: { username },
+    });
     if (existingUser) {
       throw new UnauthorizedException('Username already exists');
     }
@@ -121,7 +125,9 @@ export class AuthService {
       throw new BadRequestException('新用户名不能为空');
     }
 
-    const existingUser = await this.userRepository.findOne({ where: { username: normalizedUsername } });
+    const existingUser = await this.userRepository.findOne({
+      where: { username: normalizedUsername },
+    });
     if (existingUser && existingUser.id !== userId) {
       throw new ConflictException('用户名已存在');
     }
@@ -137,7 +143,11 @@ export class AuthService {
     return result;
   }
 
-  async changePassword(userId: number, currentPassword: string, newPassword: string) {
+  async changePassword(
+    userId: number,
+    currentPassword: string,
+    newPassword: string,
+  ) {
     const current = (currentPassword || '').trim();
     const next = (newPassword || '').trim();
 
@@ -174,7 +184,9 @@ export class AuthService {
   }
 
   async listUsers(actorUserId: number) {
-    const actor = await this.userRepository.findOne({ where: { id: actorUserId } });
+    const actor = await this.userRepository.findOne({
+      where: { id: actorUserId },
+    });
     if (!actor) {
       throw new UnauthorizedException('用户不存在');
     }
@@ -200,7 +212,9 @@ export class AuthService {
   }
 
   async grantAdminRole(actorUserId: number, targetUserId: number) {
-    const actor = await this.userRepository.findOne({ where: { id: actorUserId } });
+    const actor = await this.userRepository.findOne({
+      where: { id: actorUserId },
+    });
     if (!actor) {
       throw new UnauthorizedException('用户不存在');
     }
@@ -209,19 +223,26 @@ export class AuthService {
       throw new ForbiddenException('Super admin access required');
     }
 
-    const target = await this.userRepository.findOne({ where: { id: targetUserId } });
+    const target = await this.userRepository.findOne({
+      where: { id: targetUserId },
+    });
     if (!target) {
       throw new UnauthorizedException('目标用户不存在');
     }
 
-    target.role = this.resolveRole(target) === UserRole.SUPER_ADMIN ? UserRole.SUPER_ADMIN : UserRole.ADMIN;
+    target.role =
+      this.resolveRole(target) === UserRole.SUPER_ADMIN
+        ? UserRole.SUPER_ADMIN
+        : UserRole.ADMIN;
     target.isAdmin = true;
     const updated = await this.userRepository.save(target);
     return this.buildAuthUser(updated);
   }
 
   async revokeAdminRole(actorUserId: number, targetUserId: number) {
-    const actor = await this.userRepository.findOne({ where: { id: actorUserId } });
+    const actor = await this.userRepository.findOne({
+      where: { id: actorUserId },
+    });
     if (!actor) {
       throw new UnauthorizedException('用户不存在');
     }
@@ -230,7 +251,9 @@ export class AuthService {
       throw new ForbiddenException('Super admin access required');
     }
 
-    const target = await this.userRepository.findOne({ where: { id: targetUserId } });
+    const target = await this.userRepository.findOne({
+      where: { id: targetUserId },
+    });
     if (!target) {
       throw new UnauthorizedException('目标用户不存在');
     }
@@ -249,7 +272,9 @@ export class AuthService {
     actorUserId: number,
     input: { userId: number; newUsername?: string; role?: UserRole },
   ) {
-    const actor = await this.userRepository.findOne({ where: { id: actorUserId } });
+    const actor = await this.userRepository.findOne({
+      where: { id: actorUserId },
+    });
     if (!actor) {
       throw new UnauthorizedException('用户不存在');
     }
@@ -258,14 +283,18 @@ export class AuthService {
       throw new ForbiddenException('Super admin access required');
     }
 
-    const target = await this.userRepository.findOne({ where: { id: Number(input?.userId || 0) } });
+    const target = await this.userRepository.findOne({
+      where: { id: Number(input?.userId || 0) },
+    });
     if (!target) {
       throw new UnauthorizedException('目标用户不存在');
     }
 
     const nextUsername = String(input?.newUsername || '').trim();
     if (nextUsername) {
-      const existing = await this.userRepository.findOne({ where: { username: nextUsername } });
+      const existing = await this.userRepository.findOne({
+        where: { username: nextUsername },
+      });
       if (existing && existing.id !== target.id) {
         throw new ConflictException('用户名已存在');
       }
@@ -273,7 +302,10 @@ export class AuthService {
     }
 
     if (input?.role && Object.values(UserRole).includes(input.role)) {
-      if (this.resolveRole(target) === UserRole.SUPER_ADMIN && input.role !== UserRole.SUPER_ADMIN) {
+      if (
+        this.resolveRole(target) === UserRole.SUPER_ADMIN &&
+        input.role !== UserRole.SUPER_ADMIN
+      ) {
         throw new ForbiddenException('不能降级超级管理员');
       }
       target.role = input.role;

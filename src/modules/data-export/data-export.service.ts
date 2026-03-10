@@ -9,23 +9,44 @@ import { Analytics } from '../analytics/analytics.entity';
 import { SystemLog } from '../logs/log.entity';
 import { User } from '../user/user.entity';
 
-export type ExportDataset = 'orders' | 'conversations' | 'messages' | 'coupons' | 'analytics' | 'logs' | 'users';
+export type ExportDataset =
+  | 'orders'
+  | 'conversations'
+  | 'messages'
+  | 'coupons'
+  | 'analytics'
+  | 'logs'
+  | 'users';
 export type ExportFormat = 'csv' | 'json';
 
 @Injectable()
 export class DataExportService {
   constructor(
-    @InjectRepository(Order) private readonly orderRepository: Repository<Order>,
-    @InjectRepository(Conversation) private readonly conversationRepository: Repository<Conversation>,
-    @InjectRepository(Message) private readonly messageRepository: Repository<Message>,
-    @InjectRepository(Coupon) private readonly couponRepository: Repository<Coupon>,
-    @InjectRepository(Analytics) private readonly analyticsRepository: Repository<Analytics>,
-    @InjectRepository(SystemLog) private readonly logRepository: Repository<SystemLog>,
+    @InjectRepository(Order)
+    private readonly orderRepository: Repository<Order>,
+    @InjectRepository(Conversation)
+    private readonly conversationRepository: Repository<Conversation>,
+    @InjectRepository(Message)
+    private readonly messageRepository: Repository<Message>,
+    @InjectRepository(Coupon)
+    private readonly couponRepository: Repository<Coupon>,
+    @InjectRepository(Analytics)
+    private readonly analyticsRepository: Repository<Analytics>,
+    @InjectRepository(SystemLog)
+    private readonly logRepository: Repository<SystemLog>,
     @InjectRepository(User) private readonly userRepository: Repository<User>,
   ) {}
 
   getSupportedDatasets(): ExportDataset[] {
-    return ['orders', 'conversations', 'messages', 'coupons', 'analytics', 'logs', 'users'];
+    return [
+      'orders',
+      'conversations',
+      'messages',
+      'coupons',
+      'analytics',
+      'logs',
+      'users',
+    ];
   }
 
   private normalizeLimit(limitRaw?: string): number {
@@ -72,7 +93,10 @@ export class DataExportService {
     return [header, ...body].join('\n');
   }
 
-  private sanitizeRows(dataset: ExportDataset, rows: any[]): Array<Record<string, unknown>> {
+  private sanitizeRows(
+    dataset: ExportDataset,
+    rows: any[],
+  ): Array<Record<string, unknown>> {
     if (dataset !== 'users') return rows;
     return rows.map((row) => {
       const { password, ...safe } = row || {};
@@ -80,29 +104,57 @@ export class DataExportService {
     });
   }
 
-  private async readDataset(dataset: ExportDataset, limit: number): Promise<Array<Record<string, unknown>>> {
+  private async readDataset(
+    dataset: ExportDataset,
+    limit: number,
+  ): Promise<Array<Record<string, unknown>>> {
     if (dataset === 'orders') {
-      return this.orderRepository.find({ order: { updatedAt: 'DESC' }, take: limit }) as any;
+      return this.orderRepository.find({
+        order: { updatedAt: 'DESC' },
+        take: limit,
+      }) as any;
     }
     if (dataset === 'conversations') {
-      return this.conversationRepository.find({ order: { updatedAt: 'DESC' }, take: limit }) as any;
+      return this.conversationRepository.find({
+        order: { updatedAt: 'DESC' },
+        take: limit,
+      }) as any;
     }
     if (dataset === 'messages') {
-      return this.messageRepository.find({ order: { createdAt: 'DESC' }, take: limit }) as any;
+      return this.messageRepository.find({
+        order: { createdAt: 'DESC' },
+        take: limit,
+      }) as any;
     }
     if (dataset === 'coupons') {
-      return this.couponRepository.find({ order: { updatedAt: 'DESC' }, take: limit }) as any;
+      return this.couponRepository.find({
+        order: { updatedAt: 'DESC' },
+        take: limit,
+      }) as any;
     }
     if (dataset === 'analytics') {
-      return this.analyticsRepository.find({ order: { createdAt: 'DESC' }, take: limit }) as any;
+      return this.analyticsRepository.find({
+        order: { createdAt: 'DESC' },
+        take: limit,
+      }) as any;
     }
     if (dataset === 'logs') {
-      return this.logRepository.find({ order: { createdAt: 'DESC' }, take: limit }) as any;
+      return this.logRepository.find({
+        order: { createdAt: 'DESC' },
+        take: limit,
+      }) as any;
     }
-    return this.userRepository.find({ order: { id: 'ASC' }, take: limit }) as any;
+    return this.userRepository.find({
+      order: { id: 'ASC' },
+      take: limit,
+    }) as any;
   }
 
-  async exportDataset(dataset: ExportDataset, format: ExportFormat, limitRaw?: string): Promise<{
+  async exportDataset(
+    dataset: ExportDataset,
+    format: ExportFormat,
+    limitRaw?: string,
+  ): Promise<{
     content: string;
     fileName: string;
     contentType: string;
@@ -115,7 +167,11 @@ export class DataExportService {
 
     if (format === 'json') {
       return {
-        content: JSON.stringify({ dataset, rowCount: rows.length, rows }, null, 2),
+        content: JSON.stringify(
+          { dataset, rowCount: rows.length, rows },
+          null,
+          2,
+        ),
         fileName: `${dataset}-${timestamp}.json`,
         contentType: 'application/json; charset=utf-8',
         rowCount: rows.length,

@@ -14,6 +14,8 @@
     input, textarea { margin: 5px 0; padding: 8px; width: 100%; box-sizing: border-box; }
     pre { white-space: pre-wrap; }
   </style>
+
+  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <h1>发送测试消息</h1>
@@ -40,11 +42,7 @@
   </div>
 
   <script>
-    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin
-      : 'http://localhost:4000';
-
-    async function fetchApi(url, options = {}) {
+        async function fetchApi(url, options = {}) {
       try {
         const response = await fetch(url, {
           headers: {
@@ -85,7 +83,7 @@
         return;
       }
       
-      const result = await fetchApi(`${API_BASE}/message/${conversationId}/send`, {
+      const result = await fetchApi(`${window.API_BASE || window.APP_CONFIG.API_BASE}/message/${conversationId}/send`, {
         method: 'POST',
         body: JSON.stringify({ text, storeId: 'test_store' })
       });
@@ -99,7 +97,7 @@
       
       // 创建会话的方式是发送一条消息到新的会话ID
       const text = document.getElementById('messageText').value;
-      const result = await fetchApi(`${API_BASE}/message/${conversationId}/send`, {
+      const result = await fetchApi(`${window.API_BASE || window.APP_CONFIG.API_BASE}/message/${conversationId}/send`, {
         method: 'POST',
         body: JSON.stringify({ text, storeId: 'test_store' })
       });
@@ -108,7 +106,7 @@
     }
 
     async function getConversationList() {
-      const result = await fetchApi(`${API_BASE}/conversation/list`);
+      const result = await fetchApi(`${window.API_BASE || window.APP_CONFIG.API_BASE}/conversation/list`);
       displayResult('listResult', result);
     }
   </script>

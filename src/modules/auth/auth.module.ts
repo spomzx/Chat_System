@@ -14,7 +14,9 @@ if (!jwtSecret) {
 }
 
 function resolveJwtExpiresIn(): StringValue | undefined {
-  const raw = String(process.env.JWT_EXPIRES_IN || '').trim().toLowerCase();
+  const raw = String(process.env.JWT_EXPIRES_IN || '')
+    .trim()
+    .toLowerCase();
   if (!raw) return undefined;
   if (['0', 'none', 'never', 'false', 'off'].includes(raw)) return undefined;
   return raw as StringValue;
@@ -35,4 +37,4 @@ const jwtExpiresIn = resolveJwtExpiresIn();
   controllers: [AuthController],
   exports: [AuthService],
 })
-export class AuthModule {} 
+export class AuthModule {}

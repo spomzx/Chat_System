@@ -1,0 +1,73 @@
+{
+  "baseUrl": "http://localhost:4000",
+  "endpoint": "http://localhost:4000/api/v1/message/debug/test",
+  "startedAt": "2026-03-10T09:58:25.587Z",
+  "finishedAt": "2026-03-10T09:58:25.609Z",
+  "results": [
+    {
+      "name": "命中 shipping 模板",
+      "payload": {
+        "text": "shipping",
+        "language": "en-US",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": false,
+      "reasons": [
+        "请求异常: Cannot convert argument to a ByteString because the character at index 7 has a value of 36825 which is greater than 255."
+      ],
+      "response": null
+    },
+    {
+      "name": "命中 order 模板",
+      "payload": {
+        "text": "where is my order",
+        "language": "en-US",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": false,
+      "reasons": [
+        "请求异常: Cannot convert argument to a ByteString because the character at index 7 has a value of 36825 which is greater than 255."
+      ],
+      "response": null
+    },
+    {
+      "name": "命中中文 return 模板",
+      "payload": {
+        "text": "我要退货",
+        "language": "zh-CN",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": false,
+      "reasons": [
+        "请求异常: Cannot convert argument to a ByteString because the character at index 7 has a value of 36825 which is greater than 255."
+      ],
+      "response": null
+    },
+    {
+      "name": "未命中规则，触发 AI fallback",
+      "payload": {
+        "text": "Can I change bracelet color after ordering?",
+        "language": "en-US",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": false,
+      "reasons": [
+        "请求异常: Cannot convert argument to a ByteString because the character at index 7 has a value of 36825 which is greater than 255."
+      ],
+      "response": null
+    },
+    {
+      "name": "未命中规则，中文 AI fallback",
+      "payload": {
+        "text": "手链下单后还能改颜色吗？",
+        "language": "zh-CN",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": false,
+      "reasons": [
+        "请求异常: Cannot convert argument to a ByteString because the character at index 7 has a value of 36825 which is greater than 255."
+      ],
+      "response": null
+    }
+  ]
+}

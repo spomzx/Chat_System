@@ -1,12 +1,42 @@
-import { Entity, Column, PrimaryColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
 @Entity('conversation')
 export class Conversation {
   @PrimaryColumn('varchar')
   id: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  channel?: string;
+
   @Column({ type: 'varchar' })
   storeId: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  customerId?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  customerDisplayName?: string;
+
+  @Column({ type: 'varchar', default: 'open' })
+  status: string;
+
+  @Column({ type: 'integer', default: 0 })
+  priority: number;
+
+  @Column({ type: 'varchar', nullable: true })
+  language?: string;
+
+  @Column({ type: 'text', nullable: true })
+  lastMessageText?: string;
+
+  @Column({ type: 'datetime', nullable: true })
+  lastMessageAt?: Date;
 
   @Column({ type: 'text', nullable: true })
   claimedBy: string | null;

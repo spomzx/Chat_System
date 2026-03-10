@@ -1,9 +1,21 @@
-import { Controller, Post, Get, Put, Delete, Body, Param, Query, UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ForbiddenException,
+} from '@nestjs/common';
 import { OrderService } from './order.service';
 import { Order } from './order.entity';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-@Controller('api/orders')
+@Controller({ path: 'orders', version: '1' })
 @UseGuards(JwtAuthGuard)
 export class OrderController {
   constructor(private orderService: OrderService) {}
@@ -16,7 +28,10 @@ export class OrderController {
   }
 
   @Post()
-  async createOrder(@Req() req: any, @Body() orderData: Partial<Order>): Promise<Order> {
+  async createOrder(
+    @Req() req: any,
+    @Body() orderData: Partial<Order>,
+  ): Promise<Order> {
     this.assertAdmin(req);
     return await this.orderService.createOrder(orderData);
   }
@@ -33,8 +48,10 @@ export class OrderController {
     @Query('endDate') endDate?: string,
     @Query('limit') limitRaw?: string,
   ): Promise<Order[]> {
-    const minAmount = minAmountRaw !== undefined ? Number(minAmountRaw) : undefined;
-    const maxAmount = maxAmountRaw !== undefined ? Number(maxAmountRaw) : undefined;
+    const minAmount =
+      minAmountRaw !== undefined ? Number(minAmountRaw) : undefined;
+    const maxAmount =
+      maxAmountRaw !== undefined ? Number(maxAmountRaw) : undefined;
     const limit = limitRaw !== undefined ? Number(limitRaw) : undefined;
 
     return await this.orderService.getOrders({
@@ -56,13 +73,20 @@ export class OrderController {
   }
 
   @Put(':id/status')
-  async updateOrderStatus(@Req() req: any, @Param('id') id: string, @Body('status') status: string): Promise<Order | null> {
+  async updateOrderStatus(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ): Promise<Order | null> {
     this.assertAdmin(req);
     return await this.orderService.updateOrderStatus(id, status);
   }
 
   @Delete(':id')
-  async deleteOrder(@Req() req: any, @Param('id') id: string): Promise<{ success: boolean }> {
+  async deleteOrder(
+    @Req() req: any,
+    @Param('id') id: string,
+  ): Promise<{ success: boolean }> {
     this.assertAdmin(req);
     const result = await this.orderService.deleteOrder(id);
     return { success: result };

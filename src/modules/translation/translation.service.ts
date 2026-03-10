@@ -17,7 +17,9 @@ export class TranslationService {
   private readonly logger = new Logger(TranslationService.name);
   private readonly startedAt = Date.now();
 
-  private readonly provider = (process.env.TRANSLATION_PROVIDER || 'auto').toLowerCase();
+  private readonly provider = (
+    process.env.TRANSLATION_PROVIDER || 'auto'
+  ).toLowerCase();
 
   private totalRequests = 0;
   private totalSuccess = 0;
@@ -25,7 +27,10 @@ export class TranslationService {
   private fallbackSuccess = 0;
   private lowQualityRejected = 0;
 
-  private readonly providerMetrics: Record<TranslationProviderName, TranslationProviderMetric> = {
+  private readonly providerMetrics: Record<
+    TranslationProviderName,
+    TranslationProviderMetric
+  > = {
     baidu: { attempts: 0, success: 0, failures: 0, timeouts: 0 },
     google: { attempts: 0, success: 0, failures: 0, timeouts: 0 },
     libre: { attempts: 0, success: 0, failures: 0, timeouts: 0 },
@@ -35,19 +40,24 @@ export class TranslationService {
   private readonly baiduConfig = {
     appId: process.env.BAIDU_APPID || '',
     appKey: process.env.BAIDU_KEY || '',
-    endpoint: process.env.BAIDU_ENDPOINT || 'https://fanyi-api.baidu.com/api/trans/vip/translate',
+    endpoint:
+      process.env.BAIDU_ENDPOINT ||
+      'https://fanyi-api.baidu.com/api/trans/vip/translate',
   };
 
   private readonly libreConfig = {
-    endpoint: process.env.LIBRETRANSLATE_ENDPOINT || 'http://127.0.0.1:5000/translate',
+    endpoint:
+      process.env.LIBRETRANSLATE_ENDPOINT || 'http://127.0.0.1:5000/translate',
     apiKey: process.env.LIBRETRANSLATE_API_KEY || '',
   };
 
-  private readonly libreFallbackEndpoints = Array.from(new Set([
-    this.libreConfig.endpoint,
-    'https://translate.argosopentech.com/translate',
-    'https://libretranslate.de/translate',
-  ]));
+  private readonly libreFallbackEndpoints = Array.from(
+    new Set([
+      this.libreConfig.endpoint,
+      'https://translate.argosopentech.com/translate',
+      'https://libretranslate.de/translate',
+    ]),
+  );
 
   private readonly appToBaiduCode: Record<string, string> = {
     auto: 'auto',
@@ -110,12 +120,32 @@ export class TranslationService {
     'th-TH->zh-CN::สวัสดีคะ': '你好',
   };
 
-  private readonly outputPhraseReplacements: Array<{ source: string; target: string; from: string; to: string }> = [
-    { source: 'th-TH', target: 'zh-CN', from: '白歌在这里。', to: '白鸽在这里。' },
-    { source: 'th-TH', target: 'zh-CN', from: '一张白卡来了。', to: '白鸽在这里。' },
+  private readonly outputPhraseReplacements: Array<{
+    source: string;
+    target: string;
+    from: string;
+    to: string;
+  }> = [
+    {
+      source: 'th-TH',
+      target: 'zh-CN',
+      from: '白歌在这里。',
+      to: '白鸽在这里。',
+    },
+    {
+      source: 'th-TH',
+      target: 'zh-CN',
+      from: '一张白卡来了。',
+      to: '白鸽在这里。',
+    },
   ];
 
-  async translate(text: string, targetLanguage: string, sourceLanguage = 'auto', preferredProvider = ''): Promise<string> {
+  async translate(
+    text: string,
+    targetLanguage: string,
+    sourceLanguage = 'auto',
+    preferredProvider = '',
+  ): Promise<string> {
     this.totalRequests += 1;
 
     const input = (text || '').trim();
@@ -126,37 +156,104 @@ export class TranslationService {
     const normalizedTarget = this.normalizeAppLanguage(targetLanguage);
     const normalizedSource = this.normalizeAppLanguage(sourceLanguage);
 
-    if (normalizedTarget !== 'auto' && normalizedSource !== 'auto' && normalizedTarget === normalizedSource) {
+    if (
+      normalizedTarget !== 'auto' &&
+      normalizedSource !== 'auto' &&
+      normalizedTarget === normalizedSource
+    ) {
       return input;
     }
 
-    const directOverride = this.getDirectPhraseOverride(input, normalizedSource, normalizedTarget);
+    const directOverride = this.getDirectPhraseOverride(
+      input,
+      normalizedSource,
+      normalizedTarget,
+    );
     if (directOverride) {
       return directOverride;
     }
 
     try {
-      const candidates: Array<{ provider: TranslationProviderName; run: () => Promise<string> }> = [];
+      const candidates: Array<{
+        provider: TranslationProviderName;
+        run: () => Promise<string>;
+      }> = [];
       const requestedProviderRaw = String(preferredProvider || '').trim();
       const requestedProvider = this.resolveProvider(requestedProviderRaw);
-      const hasRequestedProvider = Boolean(requestedProviderRaw && requestedProvider !== 'auto');
-      const activeProvider: ResolvedTranslationProvider = hasRequestedProvider ? requestedProvider : this.resolveProvider(this.provider);
+      const hasRequestedProvider = Boolean(
+        requestedProviderRaw && requestedProvider !== 'auto',
+      );
+      const activeProvider: ResolvedTranslationProvider = hasRequestedProvider
+        ? requestedProvider
+        : this.resolveProvider(this.provider);
 
       if (activeProvider === 'baidu') {
-        candidates.push({ provider: 'baidu', run: () => this.translateWithBaidu(input, normalizedTarget, normalizedSource) });
+        candidates.push({
+          provider: 'baidu',
+          run: () =>
+            this.translateWithBaidu(input, normalizedTarget, normalizedSource),
+        });
       } else if (activeProvider === 'libre') {
-        candidates.push({ provider: 'libre', run: () => this.translateWithLibre(input, normalizedTarget, normalizedSource) });
+        candidates.push({
+          provider: 'libre',
+          run: () =>
+            this.translateWithLibre(input, normalizedTarget, normalizedSource),
+        });
       } else if (activeProvider === 'google') {
-        candidates.push({ provider: 'google', run: () => this.translateWithGooglePublic(input, normalizedTarget, normalizedSource) });
+        candidates.push({
+          provider: 'google',
+          run: () =>
+            this.translateWithGooglePublic(
+              input,
+              normalizedTarget,
+              normalizedSource,
+            ),
+        });
       } else if (activeProvider === 'mymemory') {
-        candidates.push({ provider: 'mymemory', run: () => this.translateWithMyMemory(input, normalizedTarget, normalizedSource) });
+        candidates.push({
+          provider: 'mymemory',
+          run: () =>
+            this.translateWithMyMemory(
+              input,
+              normalizedTarget,
+              normalizedSource,
+            ),
+        });
       } else {
         if (this.baiduConfig.appId && this.baiduConfig.appKey) {
-          candidates.push({ provider: 'baidu', run: () => this.translateWithBaidu(input, normalizedTarget, normalizedSource) });
+          candidates.push({
+            provider: 'baidu',
+            run: () =>
+              this.translateWithBaidu(
+                input,
+                normalizedTarget,
+                normalizedSource,
+              ),
+          });
         }
-        candidates.push({ provider: 'google', run: () => this.translateWithGooglePublic(input, normalizedTarget, normalizedSource) });
-        candidates.push({ provider: 'libre', run: () => this.translateWithLibre(input, normalizedTarget, normalizedSource) });
-        candidates.push({ provider: 'mymemory', run: () => this.translateWithMyMemory(input, normalizedTarget, normalizedSource) });
+        candidates.push({
+          provider: 'google',
+          run: () =>
+            this.translateWithGooglePublic(
+              input,
+              normalizedTarget,
+              normalizedSource,
+            ),
+        });
+        candidates.push({
+          provider: 'libre',
+          run: () =>
+            this.translateWithLibre(input, normalizedTarget, normalizedSource),
+        });
+        candidates.push({
+          provider: 'mymemory',
+          run: () =>
+            this.translateWithMyMemory(
+              input,
+              normalizedTarget,
+              normalizedSource,
+            ),
+        });
       }
 
       for (let index = 0; index < candidates.length; index += 1) {
@@ -172,7 +269,14 @@ export class TranslationService {
             continue;
           }
 
-          if (this.isLowQualityResult(input, cleaned, normalizedSource, normalizedTarget)) {
+          if (
+            this.isLowQualityResult(
+              input,
+              cleaned,
+              normalizedSource,
+              normalizedTarget,
+            )
+          ) {
             this.lowQualityRejected += 1;
             this.logEvent('warn', {
               event: 'translation_low_quality_rejected',
@@ -202,7 +306,11 @@ export class TranslationService {
             });
 
             this.maybeLogMetricsSummary();
-            return this.applyOutputPhraseReplacements(cleaned, normalizedSource, normalizedTarget);
+            return this.applyOutputPhraseReplacements(
+              cleaned,
+              normalizedSource,
+              normalizedTarget,
+            );
           }
         } catch (error) {
           providerMetric.failures += 1;
@@ -251,15 +359,21 @@ export class TranslationService {
       return false;
     }
 
-    return error.name === 'AbortError' || /timeout|timed out|aborted/i.test(error.message);
+    return (
+      error.name === 'AbortError' ||
+      /timeout|timed out|aborted/i.test(error.message)
+    );
   }
 
   private resolveProvider(provider: string): ResolvedTranslationProvider {
-    const normalized = String(provider || '').trim().toLowerCase();
+    const normalized = String(provider || '')
+      .trim()
+      .toLowerCase();
     if (!normalized || normalized === 'auto') return 'auto';
     if (normalized === 'baidu') return 'baidu';
     if (normalized === 'google') return 'google';
-    if (normalized === 'libre' || normalized === 'libretranslate') return 'libre';
+    if (normalized === 'libre' || normalized === 'libretranslate')
+      return 'libre';
     if (normalized === 'mymemory') return 'mymemory';
     return 'auto';
   }
@@ -282,12 +396,16 @@ export class TranslationService {
 
   getMetricsSnapshot(): Record<string, unknown> {
     const providerMetrics = Object.fromEntries(
-      Object.entries(this.providerMetrics).map(([provider, metric]) => [provider, { ...metric }]),
+      Object.entries(this.providerMetrics).map(([provider, metric]) => [
+        provider,
+        { ...metric },
+      ]),
     );
 
-    const successRate = this.totalRequests > 0
-      ? Number((this.totalSuccess / this.totalRequests).toFixed(4))
-      : 0;
+    const successRate =
+      this.totalRequests > 0
+        ? Number((this.totalSuccess / this.totalRequests).toFixed(4))
+        : 0;
 
     return {
       provider: this.provider,
@@ -312,13 +430,17 @@ export class TranslationService {
       totalFailures: this.totalFailures,
       fallbackSuccess: this.fallbackSuccess,
       lowQualityRejected: this.lowQualityRejected,
-      successRate: this.totalRequests > 0
-        ? Number((this.totalSuccess / this.totalRequests).toFixed(4))
-        : 0,
+      successRate:
+        this.totalRequests > 0
+          ? Number((this.totalSuccess / this.totalRequests).toFixed(4))
+          : 0,
     };
   }
 
-  private logEvent(level: 'log' | 'warn' | 'error', payload: Record<string, unknown>): void {
+  private logEvent(
+    level: 'log' | 'warn' | 'error',
+    payload: Record<string, unknown>,
+  ): void {
     const message = JSON.stringify(payload);
     this.logger[level](message);
   }
@@ -348,7 +470,11 @@ export class TranslationService {
     return shortMap[short] || 'en-US';
   }
 
-  private async translateWithBaidu(text: string, targetLanguage: string, sourceLanguage: string): Promise<string> {
+  private async translateWithBaidu(
+    text: string,
+    targetLanguage: string,
+    sourceLanguage: string,
+  ): Promise<string> {
     if (!this.baiduConfig.appId || !this.baiduConfig.appKey) {
       throw new Error('Baidu credentials not configured');
     }
@@ -356,7 +482,9 @@ export class TranslationService {
     const source = this.appToBaiduCode[sourceLanguage] || 'auto';
     const target = this.appToBaiduCode[targetLanguage] || 'en';
     const salt = Math.floor(Math.random() * 1_000_000_000).toString();
-    const sign = this.md5(`${this.baiduConfig.appId}${text}${salt}${this.baiduConfig.appKey}`);
+    const sign = this.md5(
+      `${this.baiduConfig.appId}${text}${salt}${this.baiduConfig.appKey}`,
+    );
 
     const url = `${this.baiduConfig.endpoint}?q=${encodeURIComponent(text)}&from=${source}&to=${target}&appid=${this.baiduConfig.appId}&salt=${salt}&sign=${sign}`;
 
@@ -365,7 +493,9 @@ export class TranslationService {
       throw new Error(`百度翻译API error: ${response.status}`);
     }
 
-    const data = await response.json() as { trans_result?: Array<{ dst?: string }> };
+    const data = (await response.json()) as {
+      trans_result?: Array<{ dst?: string }>;
+    };
     if (data.trans_result && data.trans_result[0]?.dst) {
       return data.trans_result[0].dst;
     }
@@ -373,7 +503,11 @@ export class TranslationService {
     throw new Error('百度翻译API返回格式错误');
   }
 
-  private async translateWithLibre(text: string, targetLanguage: string, sourceLanguage: string): Promise<string> {
+  private async translateWithLibre(
+    text: string,
+    targetLanguage: string,
+    sourceLanguage: string,
+  ): Promise<string> {
     const source = this.appToLibreCode[sourceLanguage] || 'auto';
     const target = this.appToLibreCode[targetLanguage] || 'en';
 
@@ -390,32 +524,47 @@ export class TranslationService {
 
     for (const endpoint of this.libreFallbackEndpoints) {
       try {
-        const response = await this.fetchWithTimeout(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
+        const response = await this.fetchWithTimeout(
+          endpoint,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
           },
-          body: JSON.stringify(body),
-        }, 1400);
+          1400,
+        );
 
         if (!response.ok) {
           continue;
         }
 
-        const data = await response.json() as { translatedText?: string };
+        const data = (await response.json()) as { translatedText?: string };
         if (data.translatedText) {
           return data.translatedText;
         }
       } catch (error) {
-        console.warn('LibreTranslate节点失败:', endpoint, error instanceof Error ? error.message : error);
+        console.warn(
+          'LibreTranslate节点失败:',
+          endpoint,
+          error instanceof Error ? error.message : error,
+        );
       }
     }
 
     throw new Error('LibreTranslate返回格式错误');
   }
 
-  private async translateWithMyMemory(text: string, targetLanguage: string, sourceLanguage: string): Promise<string> {
-    const detectedSource = sourceLanguage === 'auto' ? this.detectLanguageSimple(text) : sourceLanguage;
+  private async translateWithMyMemory(
+    text: string,
+    targetLanguage: string,
+    sourceLanguage: string,
+  ): Promise<string> {
+    const detectedSource =
+      sourceLanguage === 'auto'
+        ? this.detectLanguageSimple(text)
+        : sourceLanguage;
     const source = this.appToMyMemoryCode[detectedSource] || 'en';
     const target = this.appToMyMemoryCode[targetLanguage] || 'en';
 
@@ -429,12 +578,13 @@ export class TranslationService {
       throw new Error(`MyMemory error: ${response.status}`);
     }
 
-    const data = await response.json() as {
+    const data = (await response.json()) as {
       responseData?: { translatedText?: string };
       matches?: Array<{ translation?: string }>;
     };
 
-    const translatedText = data.responseData?.translatedText || data.matches?.[0]?.translation;
+    const translatedText =
+      data.responseData?.translatedText || data.matches?.[0]?.translation;
     if (translatedText && translatedText.trim()) {
       return translatedText;
     }
@@ -442,7 +592,11 @@ export class TranslationService {
     throw new Error('MyMemory返回格式错误');
   }
 
-  private async translateWithGooglePublic(text: string, targetLanguage: string, sourceLanguage: string): Promise<string> {
+  private async translateWithGooglePublic(
+    text: string,
+    targetLanguage: string,
+    sourceLanguage: string,
+  ): Promise<string> {
     const sourceCode = this.appToGoogleCode[sourceLanguage] || 'auto';
     const targetCode = this.appToGoogleCode[targetLanguage] || 'en';
 
@@ -456,7 +610,7 @@ export class TranslationService {
       throw new Error(`GooglePublic error: ${response.status}`);
     }
 
-    const data = await response.json() as unknown;
+    const data = (await response.json()) as unknown;
     if (!Array.isArray(data) || !Array.isArray(data[0])) {
       throw new Error('GooglePublic返回格式错误');
     }
@@ -497,7 +651,11 @@ export class TranslationService {
     return createHash('md5').update(str).digest('hex');
   }
 
-  private getDirectPhraseOverride(input: string, sourceLanguage: string, targetLanguage: string): string | null {
+  private getDirectPhraseOverride(
+    input: string,
+    sourceLanguage: string,
+    targetLanguage: string,
+  ): string | null {
     if (sourceLanguage === 'auto' || targetLanguage === 'auto') {
       return null;
     }
@@ -514,11 +672,19 @@ export class TranslationService {
       .replace(/[.,!?;:'"，。！？；：、\-_/()\[\]{}]/g, '');
   }
 
-  private applyOutputPhraseReplacements(output: string, sourceLanguage: string, targetLanguage: string): string {
+  private applyOutputPhraseReplacements(
+    output: string,
+    sourceLanguage: string,
+    targetLanguage: string,
+  ): string {
     let translated = output;
 
     for (const rule of this.outputPhraseReplacements) {
-      if (rule.source === sourceLanguage && rule.target === targetLanguage && translated.includes(rule.from)) {
+      if (
+        rule.source === sourceLanguage &&
+        rule.target === targetLanguage &&
+        translated.includes(rule.from)
+      ) {
         translated = translated.replaceAll(rule.from, rule.to);
       }
     }
@@ -526,7 +692,11 @@ export class TranslationService {
     return translated;
   }
 
-  private async fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  private async fetchWithTimeout(
+    url: string,
+    init: RequestInit,
+    timeoutMs: number,
+  ): Promise<Response> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -553,7 +723,12 @@ export class TranslationService {
       .trim();
   }
 
-  private isLowQualityResult(input: string, output: string, sourceLanguage: string, targetLanguage: string): boolean {
+  private isLowQualityResult(
+    input: string,
+    output: string,
+    sourceLanguage: string,
+    targetLanguage: string,
+  ): boolean {
     if (!output) return true;
     if (output === input) return true;
 
@@ -565,7 +740,11 @@ export class TranslationService {
       return true;
     }
 
-    if (sourceLanguage === 'th-TH' && targetLanguage === 'zh-CN' && /^[A-Za-z0-9\s.,!?'-]+$/.test(output)) {
+    if (
+      sourceLanguage === 'th-TH' &&
+      targetLanguage === 'zh-CN' &&
+      /^[A-Za-z0-9\s.,!?'-]+$/.test(output)
+    ) {
       return true;
     }
 

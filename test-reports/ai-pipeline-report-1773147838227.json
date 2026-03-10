@@ -1,0 +1,113 @@
+{
+  "baseUrl": "http://localhost:4000",
+  "endpoint": "http://localhost:4000/api/v1/message/debug/test",
+  "startedAt": "2026-03-10T13:03:58.039Z",
+  "finishedAt": "2026-03-10T13:03:58.227Z",
+  "results": [
+    {
+      "name": "命中 shipping 模板",
+      "payload": {
+        "text": "shipping",
+        "language": "en-US",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": true,
+      "reasons": [],
+      "response": {
+        "matched": true,
+        "ruleId": 16,
+        "templateId": "97ca141d-65fb-4dca-9cbe-b901d0dbff2d",
+        "suggestedReply": "We are checking shipping. Please share your order ID.",
+        "fallback": null,
+        "confidence": null,
+        "variables": [],
+        "missingVariables": []
+      },
+      "status": 201
+    },
+    {
+      "name": "命中 order 模板",
+      "payload": {
+        "text": "where is my order",
+        "language": "en-US",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": true,
+      "reasons": [],
+      "response": {
+        "matched": true,
+        "ruleId": 20,
+        "templateId": "c0ba5f25-27ad-4296-b90b-4c940276d7df",
+        "suggestedReply": "Please share your order ID so we can check the status.",
+        "fallback": null,
+        "confidence": null,
+        "variables": [],
+        "missingVariables": []
+      },
+      "status": 201
+    },
+    {
+      "name": "命中中文 return 模板",
+      "payload": {
+        "text": "我要退货",
+        "language": "zh-CN",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": true,
+      "reasons": [],
+      "response": {
+        "matched": true,
+        "ruleId": 19,
+        "templateId": "13c4d885-e8db-4897-a576-ea80a3f6e97f",
+        "suggestedReply": "我们可以协助退货，请提供订单号与原因。",
+        "fallback": null,
+        "confidence": null,
+        "variables": [],
+        "missingVariables": []
+      },
+      "status": 201
+    },
+    {
+      "name": "未命中规则，触发 AI fallback",
+      "payload": {
+        "text": "Can I change bracelet color after ordering?",
+        "language": "en-US",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": true,
+      "reasons": [],
+      "response": {
+        "matched": false,
+        "ruleId": null,
+        "templateId": null,
+        "suggestedReply": "谢谢您的消息，我们会尽快跟进。",
+        "fallback": "ai",
+        "confidence": 0.35,
+        "variables": [],
+        "missingVariables": []
+      },
+      "status": 201
+    },
+    {
+      "name": "未命中规则，中文 AI fallback",
+      "payload": {
+        "text": "手链下单后还能改颜色吗？",
+        "language": "zh-CN",
+        "channel": "TIKTOK_SHOP"
+      },
+      "passed": true,
+      "reasons": [],
+      "response": {
+        "matched": false,
+        "ruleId": null,
+        "templateId": null,
+        "suggestedReply": "谢谢您的消息，我们会尽快跟进。",
+        "fallback": "ai",
+        "confidence": 0.35,
+        "variables": [],
+        "missingVariables": []
+      },
+      "status": 201
+    }
+  ]
+}

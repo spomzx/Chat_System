@@ -22,7 +22,7 @@ export class LogsService {
       log.userAgent = req.headers['user-agent'];
       log.createdAt = new Date();
       log.category = 'HTTP_REQUEST';
-      
+
       // 从请求中提取用户信息
       if (req.user) {
         log.username = req.user.username;
@@ -86,7 +86,10 @@ export class LogsService {
       log.path = data.path;
       log.method = data.method;
       log.message = data.message;
-      log.detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+      log.detail =
+        typeof data.detail === 'string'
+          ? data.detail
+          : JSON.stringify(data.detail);
       log.username = data.username;
       log.role = data.role;
       log.createdAt = new Date();
@@ -126,7 +129,10 @@ export class LogsService {
     });
   }
 
-  async getLogsByCategory(category: string, limit: number = 100): Promise<SystemLog[]> {
+  async getLogsByCategory(
+    category: string,
+    limit: number = 100,
+  ): Promise<SystemLog[]> {
     return this.logRepository.find({
       where: { category },
       order: { createdAt: 'DESC' },

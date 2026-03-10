@@ -1,0 +1,163 @@
+# Grafana数据源配置
+apiVersion: 1
+
+datasources:
+  # Prometheus数据源
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      manageAlerts: true
+      prometheusType: Prometheus
+      prometheusVersion: 2.45.0
+      cacheLevel: 'High'
+      disableRecordingRules: false
+      disableStats: false
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
+      incrementalQueryOverlapWindow: 10m
+      queryTimeout: 60s
+      timeInterval: 30s
+    secureJsonData: {}
+
+  # PostgreSQL数据源（用于业务数据）
+  - name: PostgreSQL
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    database: customer_service
+    user: postgres
+    isDefault: false
+    editable: true
+    jsonData:
+      postgresVersion: 1500
+      sslmode: disable
+      timescaledb: false
+      tlsAuth: false
+      tlsAuthWithCACert: false
+      tlsConfigurationMethod: file-path
+      tlsSkipVerify: true
+    secureJsonData:
+      password: postgres_password
+
+  # MySQL数据源（如果需要）
+  - name: MySQL
+    type: mysql
+    access: proxy
+    url: mysql:3306
+    database: customer_service
+    user: root
+    isDefault: false
+    editable: true
+    jsonData:
+      maxOpenConns: 100
+      maxIdleConns: 100
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: mysql_password
+
+  # Elasticsearch数据源（用于日志）
+  - name: Elasticsearch
+    type: elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    database: '[logs-]YYYY.MM.DD'
+    isDefault: false
+    editable: true
+    jsonData:
+      dataLinks:
+        - field: _source
+          url: 'http://localhost:5601/app/discover#/?_a=(index:%27$${__data.fields.index}%27)'
+      esVersion: '8.0.0'
+      includeFrozen: false
+      interval: Daily
+      logLevelField: 'level'
+      logMessageField: 'message'
+      maxConcurrentShardRequests: 5
+      timeField: '@timestamp'
+    secureJsonData: {}
+
+  # Loki数据源（用于日志）
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: false
+    editable: true
+    jsonData:
+      derivedFields:
+        - datasourceUid: tempo
+          matcherRegex: 'traceID=(\w+)'
+          name: TraceID
+          url: '$${__value.raw}'
+      maxLines: 1000
+    secureJsonData: {}
+
+  # Tempo数据源（用于分布式追踪）
+  - name: Tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    isDefault: false
+    editable: true
+    jsonData:
+      httpMethod: GET
+      serviceMap:
+        datasourceUid: prometheus
+      search:
+        hide: false
+      tracesToLogs:
+        datasourceUid: loki
+        filterBySpanID: false
+        filterByTraceID: true
+        tags:
+          - container
+          - pod
+        mappedTags:
+          - key: service.name
+            value: service
+      tracesToMetrics:
+        datasourceUid: prometheus
+        queries:
+          - name: 'Request rate by service'
+            query: 'sum(rate(traces_spanmetrics_latency_bucket{service="${service}"}[5m]))'
+    secureJsonData: {}
+
+  # Jaeger数据源（用于分布式追踪）
+  - name: Jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    isDefault: false
+    editable: true
+    jsonData:
+      nodeGraph:
+        enabled: true
+    secureJsonData: {}
+
+  # Alertmanager数据源
+  - name: Alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    isDefault: false
+    editable: true
+    jsonData:
+      implementation: prometheus
+    secureJsonData: {}
+
+  # 客服系统API数据源
+  - name: Customer Service API
+    type: grafana-simple-json-datasource
+    access: proxy
+    url: http://customer-service:4000
+    isDefault: false
+    editable: true
+    jsonData:
+      keepCookies: []
+    secureJsonData: {}

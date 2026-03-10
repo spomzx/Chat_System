@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+  Req,
+  ForbiddenException,
+} from '@nestjs/common';
 import { MessageService } from '../message/message.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -19,7 +26,7 @@ export class TestController {
     @Req() req: any,
     @Query('conversationId') conversationId: string,
     @Query('text') text: string = '这是一条模拟的接收消息，应该显示在左侧',
-    @Query('channel') channel: string = 'TIKTOK_SHOP'
+    @Query('channel') channel: string = 'TIKTOK_SHOP',
   ) {
     this.assertAdmin(req);
     if (!conversationId) {
@@ -31,11 +38,14 @@ export class TestController {
         storeId: 'test_store',
         conversationId,
         content: { text },
-        channel
+        channel,
       });
       return result;
     } catch (error) {
-      return { ok: false, error: error.message };
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error)
+      };
     }
   }
 }

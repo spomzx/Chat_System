@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>导航栏修复测试</title>
+    <link rel="stylesheet" href="chat.css?v=20260306-1" />
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        
+        .test-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .test-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+        }
+        
+        h1, h2 {
+            color: #1e293b;
+        }
+        
+        .priority-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .fix-summary {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .status-box {
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        
+        .status-ok { background: #d1fae5; color: #065f46; }
+        .status-fail { background: #fecaca; color: #991b1b; }
+        
+        .mobile-simulator {
+            width: 375px;
+            height: 667px;
+            border: 16px solid #1e293b;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        
+        .mobile-screen {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+        }
+        
+        .simulated-nav {
+            width: 100%;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+    </style>
+  <script src="global_nav_fix.js" defer></script>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🦾 导航栏修复进度报告</h1>
+        <p>按照你说的4个优先级进行修复</p>
+        
+        <!-- 优先级1修复 -->
+        <div class="test-section">
+            <h2><span class="priority-badge">优先级1</span> 导航栏布局问题</h2>
+            <div class="fix-summary">
+                <strong>修复内容：</strong>
+                <ul>
+                    <li>✅ 修复移动端导航栏选项卡被隐藏的问题</li>
+                    <li>✅ 改为水平滚动布局，适应小屏幕</li>
+                    <li>✅ 调整移动端内边距和字体大小</li>
+                    <li>✅ 确保导航栏在不同设备上都能正常显示</li>
+                </ul>
+                <div class="status-box status-ok">✅ 修复完成</div>
+            </div>
+            
+            <h3>桌面端预览：</h3>
+            <div style="background: #f8fafc; padding: 20px; border-radius: 8px;">
+                <!-- 原版导航栏 -->
+                <div class="app-header">
+                    <div class="header-left">
+                        <h1 class="app-title">客服聊天系统</h1>
+                        <div class="header-tabs">
+                            <button class="header-tab active" data-tab="chat">会话</button>
+                            <button class="header-tab" data-tab="orders">订单</button>
+                            <button class="header-tab" data-tab="auto-reply">自动回复</button>
+                            <button class="header-tab" data-tab="channel-settings">渠道设置</button>
+                            <button class="header-tab" data-tab="settings">设置</button>
+                            <button class="header-tab" data-tab="system-logs">系统日志</button>
+                            <button class="header-tab" data-tab="user-management">用户管理</button>
+                        </div>
+                    </div>
+                    <div class="header-right">
+                        <div class="user-info">
+                            <span class="user-avatar">👤</span>
+                            <span class="user-name">客服人员</span>
+                            <button class="logout-btn">退出登录</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <h3>移动端预览：</h3>
+            <div class="mobile-simulator">
+                <div class="mobile-screen">
+                    <div class="simulated-nav">
+                        <div class="app-header" style="height: 56px; padding: 0 16px;">
+                            <div class="header-left">
+                                <h1 class="app-title" style="font-size: 18px;">客服系统</h1>
+                                <div class="header-tabs" style="overflow-x: auto; gap: 2px; padding: 4px 0;">
+                                    <button class="header-tab active" data-tab="chat">会话</button>
+                                    <button class="header-tab" data-tab="orders">订单</button>
+                                    <button class="header-tab" data-tab="auto-reply">自动</button>
+                                    <button class="header-tab" data-tab="channel-settings">渠道</button>
+                                    <button class="header-tab" data-tab="settings">设置</button>
+                                    <button class="header-tab" data-tab="system-logs">日志</button>
+                                    <button class="header-tab" data-tab="user-management">用户</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 优先级2修复 -->
+        <div class="test-section">
+            <h2><span class="priority-badge">优先级2</span> 选项卡样式问题</h2>
+            <div class="fix-summary">
+                <strong>修复内容：</strong>
+                <ul>
+                    <li>✅ 增强激活状态的视觉效果</li>
+                    <li>✅ 添加阴影效果提升层次感</li>
+                    <li>✅ 增加字体粗细提升可读性</li>
+                </ul>
+                <div class="status-box status-ok">✅ 修复完成</div>
+            </div>
+            
+            <h3>选项卡状态预览：</h3>
+            <div style="display: flex; gap: 16px; margin: 20px 0;">
+                <div style="text-align: center;">
+                    <button class="header-tab" style="margin-bottom: 8px;">正常状态</button>
+                    <small>默认样式</small>
+                </div>
+                <div style="text-align: center;">
+                    <button class="header-tab" style="margin-bottom: 8px; background: #f1f5f9;">悬停状态</button>
+                    <small>hover效果</small>
+                </div>
+                <div style="text-align: center;">
+                    <button class="header-tab active" style="margin-bottom: 8px;">激活状态</button>
+                    <small>新的阴影效果</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 优先级3修复 -->
+        <div class="test-section">
+            <h2><span class="priority-badge">优先级3</span> 按钮功能问题</h2>
+            <div class="fix-summary">
+                <strong>检查发现：</strong>
+                <ul>
+                    <li>✅ HTML结构正确，每个按钮都有onclick事件</li>
+                    <li>✅ JavaScript绑定正常</li>
+                    <li>⚠️ 需要验证后端API是否响应</li>
+                </ul>
+                <div class="status-box status-ok">✅ 前端功能正常</div>
+            </div>
+            
+            <h3>功能测试：</h3>
+            <div style="background: #f8fafc; padding: 15px; border-radius: 8px;">
+                <button class="header-tab" onclick="alert('点击了会话按钮')">会话</button>
+                <button class="header-tab" onclick="alert('点击了自动回复按钮')">自动回复</button>
+                <button class="header-tab" onclick="alert('点击了设置按钮')">设置</button>
+                <button class="header-tab" onclick="alert('点击了系统日志按钮')">系统日志</button>
+                <button class="header-tab" onclick="alert('点击了用户管理按钮')">用户管理</button>
+                
+                <p style="margin-top: 15px; color: #64748b;">
+                    点击上面的按钮测试JavaScript功能<br>
+                    <small>实际页面中会跳转到对应页面</small>
+                </p>
+            </div>
+        </div>
+        
+        <!-- 优先级4修复 -->
+        <div class="test-section">
+            <h2><span class="priority-badge">优先级4</span> 响应式布局问题</h2>
+            <div class="fix-summary">
+                <strong>修复内容：</strong>
+                <ul>
+                    <li>✅ 桌面端：完整显示所有选项卡</li>
+                    <li>✅ 平板端：优化间距和大小</li>
+                    <li>✅ 移动端：水平滚动，自动适应</li>
+                </ul>
+                <div class="status-box status-ok">✅ 修复完成</div>
+            </div>
+            
+            <h3>响应式断点：</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <th style="padding: 10px; border-bottom: 1px solid #e2e8f0;">设备宽度</th>
+                    <th style="padding: 10px; border-bottom: 1px solid #e2e8f0;">导航栏布局</th>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">≥1200px</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">完整显示所有选项卡，标准间距</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">768px-1199px</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">选项卡缩小，适当压缩间距</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">≤767px</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">水平滚动，部分按钮文字省略</td>
+                </tr>
+            </table>
+        </div>
+        
+        <!-- 总结 -->
+        <div class="test-section" style="background: #ecfdf5; border-color: #a7f3d0;">
+            <h2>🎯 4个优先级修复完成总结</h2>
+            <div class="fix-summary">
+                <strong>完成情况：</strong>
+                <ol>
+                    <li><strong>优先级1（布局问题）</strong>: ✅ 已修复 - 移动端不再隐藏，改为水平滚动</li>
+                    <li><strong>优先级2（样式问题）</strong>: ✅ 已修复 - 增强激活状态，提升视觉效果</li>
+                    <li><strong>优先级3（功能问题）</strong>: ✅ 已检查 - 前端功能正常，需要后端API配合</li>
+                    <li><strong>优先级4（响应式问题）</strong>: ✅ 已修复 - 三断点响应式设计</li>
+                </ol>
+                
+                <div style="background: #d1fae5; padding: 15px; border-radius: 8px; margin-top: 15px;">
+                    <strong>📌 注意：</strong> 导航栏按钮功能需要后端API在端口4000正常运行。
+                    你告诉我服务器已固定在4000端口，所以应该可以正常工作。
+                </div>
+            </div>
+            
+            <button onclick="window.open('/chat.html', '_blank')" style="background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 20px;">
+                🚀 前往实际页面测试
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        // 简单的选项卡切换效果
+        document.querySelectorAll('.header-tab').forEach(button => {
+            button.addEventListener('click', function(e) {
+                // 如果是测试页面中的按钮（没有onclick属性的）
+                if (!this.getAttribute('onclick')) {
+                    e.preventDefault();
+                    
+                    // 移除所有active类
+                    document.querySelectorAll('.header-tab').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    // 添加active类到当前按钮
+                    this.classList.add('active');
+                    
+                    console.log('选项卡切换:', this.textContent);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -72,9 +72,7 @@ export class OrderService {
     'feedbackSource',
   ];
 
-  private readonly satisfactionPathFieldPriority = [
-    'satisfactionPath',
-  ];
+  private readonly satisfactionPathFieldPriority = ['satisfactionPath'];
 
   constructor(
     @InjectRepository(Order)
@@ -87,7 +85,9 @@ export class OrderService {
   }
 
   private normalizeChannelName(raw: string): string {
-    const value = String(raw || '').trim().toLowerCase();
+    const value = String(raw || '')
+      .trim()
+      .toLowerCase();
     if (!value) return 'UNKNOWN';
     if (value.includes('tiktok')) return 'TIKTOK';
     if (value.includes('shopify')) return 'SHOPIFY';
@@ -113,7 +113,10 @@ export class OrderService {
     return '';
   }
 
-  private pickFirstFromObjectByKeys(source: Record<string, any>, keys: string[]): unknown {
+  private pickFirstFromObjectByKeys(
+    source: Record<string, any>,
+    keys: string[],
+  ): unknown {
     for (const key of keys) {
       const value = source?.[key];
       if (value === null || value === undefined) continue;
@@ -171,28 +174,45 @@ export class OrderService {
       'shippingInfo.logisticsStatus -> latestStatus -> orderStatus',
     ]);
 
-    const shippingSatisfactionRaw = this.pickFirstFromObjectByKeys(shippingInfo, this.satisfactionShippingFieldPriority);
-    const orderSatisfactionRaw = this.pickFirstFromObjectByKeys(anyOrder, this.satisfactionOrderFieldPriority);
-    const channelSatisfactionRaw = shippingSatisfactionRaw ?? orderSatisfactionRaw;
+    const shippingSatisfactionRaw = this.pickFirstFromObjectByKeys(
+      shippingInfo,
+      this.satisfactionShippingFieldPriority,
+    );
+    const orderSatisfactionRaw = this.pickFirstFromObjectByKeys(
+      anyOrder,
+      this.satisfactionOrderFieldPriority,
+    );
+    const channelSatisfactionRaw =
+      shippingSatisfactionRaw ?? orderSatisfactionRaw;
 
-    const channelSatisfaction = channelSatisfactionRaw === undefined
-      ? null
-      : String(channelSatisfactionRaw).trim();
+    const channelSatisfaction =
+      channelSatisfactionRaw === undefined
+        ? null
+        : String(channelSatisfactionRaw).trim();
 
     const channelSatisfactionUpdatedAtRaw = this.pickFirstNonEmpty([
-      this.pickFirstFromObjectByKeys(shippingInfo, this.satisfactionUpdatedAtFieldPriority),
+      this.pickFirstFromObjectByKeys(
+        shippingInfo,
+        this.satisfactionUpdatedAtFieldPriority,
+      ),
       order.latestStatusAt ? new Date(order.latestStatusAt).toISOString() : '',
       order.updatedAt ? new Date(order.updatedAt).toISOString() : '',
     ]);
 
     const channelSatisfactionSource = this.pickFirstNonEmpty([
-      this.pickFirstFromObjectByKeys(shippingInfo, this.satisfactionSourceFieldPriority),
+      this.pickFirstFromObjectByKeys(
+        shippingInfo,
+        this.satisfactionSourceFieldPriority,
+      ),
       logisticsChannel !== 'UNKNOWN' ? `${logisticsChannel}渠道满意度接口` : '',
       '渠道满意度接口',
     ]);
 
     const channelSatisfactionPath = this.pickFirstNonEmpty([
-      this.pickFirstFromObjectByKeys(shippingInfo, this.satisfactionPathFieldPriority),
+      this.pickFirstFromObjectByKeys(
+        shippingInfo,
+        this.satisfactionPathFieldPriority,
+      ),
       `shippingInfo.${this.satisfactionShippingFieldPriority.join(' | ')}`,
     ]);
 
@@ -222,32 +242,53 @@ export class OrderService {
     }
 
     if (query.orderStatus) {
-      qb.andWhere('order.orderStatus = :orderStatus', { orderStatus: query.orderStatus });
-    }
-
-    if (query.keyword) {
-      qb.andWhere('(order.orderId LIKE :keyword OR order.refundId LIKE :keyword OR order.customerId LIKE :keyword)', {
-        keyword: `%${query.keyword}%`,
+      qb.andWhere('order.orderStatus = :orderStatus', {
+        orderStatus: query.orderStatus,
       });
     }
 
-    if (typeof query.minAmount === 'number' && Number.isFinite(query.minAmount)) {
-      qb.andWhere('COALESCE(order.refundAmount, order.totalAmount, 0) >= :minAmount', { minAmount: query.minAmount });
+    if (query.keyword) {
+      qb.andWhere(
+        '(order.orderId LIKE :keyword OR order.refundId LIKE :keyword OR order.customerId LIKE :keyword)',
+        {
+          keyword: `%${query.keyword}%`,
+        },
+      );
     }
 
-    if (typeof query.maxAmount === 'number' && Number.isFinite(query.maxAmount)) {
-      qb.andWhere('COALESCE(order.refundAmount, order.totalAmount, 0) <= :maxAmount', { maxAmount: query.maxAmount });
+    if (
+      typeof query.minAmount === 'number' &&
+      Number.isFinite(query.minAmount)
+    ) {
+      qb.andWhere(
+        'COALESCE(order.refundAmount, order.totalAmount, 0) >= :minAmount',
+        { minAmount: query.minAmount },
+      );
+    }
+
+    if (
+      typeof query.maxAmount === 'number' &&
+      Number.isFinite(query.maxAmount)
+    ) {
+      qb.andWhere(
+        'COALESCE(order.refundAmount, order.totalAmount, 0) <= :maxAmount',
+        { maxAmount: query.maxAmount },
+      );
     }
 
     if (query.startDate) {
-      qb.andWhere('order.createdAt >= :startDate', { startDate: query.startDate });
+      qb.andWhere('order.createdAt >= :startDate', {
+        startDate: query.startDate,
+      });
     }
 
     if (query.endDate) {
       qb.andWhere('order.createdAt <= :endDate', { endDate: query.endDate });
     }
 
-    const limit = Number.isFinite(query.limit) ? Math.max(1, Math.min(Number(query.limit), 100)) : 20;
+    const limit = Number.isFinite(query.limit)
+      ? Math.max(1, Math.min(Number(query.limit), 100))
+      : 20;
 
     const orders = await qb
       .orderBy('order.updatedAt', 'DESC')

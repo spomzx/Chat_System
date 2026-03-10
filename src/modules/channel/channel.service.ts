@@ -27,8 +27,12 @@ export class ChannelService {
 
     const existing = await this.channelRepository
       .createQueryBuilder('channel')
-      .where('LOWER(channel.channelType) = :channelType', { channelType: normalizedChannelType })
-      .andWhere('LOWER(channel.storeCode) = :storeCode', { storeCode: normalizedStoreCode })
+      .where('LOWER(channel.channelType) = :channelType', {
+        channelType: normalizedChannelType,
+      })
+      .andWhere('LOWER(channel.storeCode) = :storeCode', {
+        storeCode: normalizedStoreCode,
+      })
       .getOne();
     if (existing) {
       throw new BadRequestException('该渠道账号已存在');

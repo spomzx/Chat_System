@@ -1,8 +1,11 @@
 export interface MessageTemplate {
   id: string;
-  name: string; // 关键字
-  content: string; // 回复内容
-  variables: string[];
+  name: string;
+  channel?: string;
+  language?: string;
+  content: string;
+  variables?: string[];
+  enabled: boolean;
   createdAt: string;
   updatedAt: string;
 }

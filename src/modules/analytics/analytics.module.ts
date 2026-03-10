@@ -8,5 +8,5 @@ import { EntitiesModule } from '../entities/entities.module';
   controllers: [AnalyticsController],
   providers: [AnalyticsService],
   exports: [AnalyticsService],
-}) 
+})
 export class AnalyticsModule {}

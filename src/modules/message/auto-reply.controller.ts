@@ -1,4 +1,17 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Param, ParseIntPipe, Post, Put, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AutoReplyService } from './auto-reply.service';
 
@@ -15,14 +28,40 @@ export class AutoReplyController {
   }
 
   @Get()
-  async list() {
-    return this.autoReplyService.findAll();
+  async list(
+    @Query('channel') channel?: string,
+    @Query('language') language?: string,
+    @Query('enabled') enabled?: string,
+  ) {
+    const enabledFlag =
+      enabled === undefined
+        ? undefined
+        : ['1', 'true', 'yes', 'on'].includes(String(enabled).toLowerCase());
+    return this.autoReplyService.findAll({
+      channel: channel ? String(channel).trim() : undefined,
+      language: language ? String(language).trim() : undefined,
+      enabled: enabledFlag,
+    });
   }
 
   @Post()
   async create(
     @Request() req: any,
-    @Body() body: { keyword: string; matchPattern: string; replyText: string; priority?: number; groupName?: string; sites?: string[]; enabled?: boolean },
+    @Body()
+    body: {
+      keyword: string;
+      matchPattern: string;
+      replyText?: string;
+      channel?: string;
+      language?: string;
+      intent?: string;
+      actionType?: 'template' | 'ai' | 'handoff';
+      templateId?: string;
+      priority?: number;
+      groupName?: string;
+      sites?: string[];
+      enabled?: boolean;
+    },
   ) {
     this.assertAdmin(req);
     return this.autoReplyService.create(body);
@@ -37,17 +76,28 @@ export class AutoReplyController {
   async update(
     @Request() req: any,
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: Partial<{ keyword: string; matchPattern: string; replyText: string; enabled: boolean; priority?: number; groupName?: string; sites?: string[] }>,
+    @Body()
+    body: Partial<{
+      keyword: string;
+      matchPattern: string;
+      replyText: string;
+      channel: string;
+      language: string;
+      intent: string;
+      actionType: 'template' | 'ai' | 'handoff';
+      templateId: string;
+      enabled: boolean;
+      priority?: number;
+      groupName?: string;
+      sites?: string[];
+    }>,
   ) {
     this.assertAdmin(req);
     return this.autoReplyService.update(id, body);
   }
 
   @Delete(':id')
-  async delete(
-    @Request() req: any,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  async delete(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
     this.assertAdmin(req);
     return this.autoReplyService.delete(id);
   }

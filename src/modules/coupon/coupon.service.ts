@@ -24,7 +24,9 @@ export class CouponService {
   }
 
   async getCouponByCode(code: string): Promise<Coupon | null> {
-    return await this.couponRepository.findOne({ where: { code, status: 'active' } });
+    return await this.couponRepository.findOne({
+      where: { code, status: 'active' },
+    });
   }
 
   async updateCouponStatus(id: string, status: string): Promise<Coupon | null> {

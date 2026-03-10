@@ -34,6 +34,8 @@
     .empty { color: #94a3b8; text-align: center; padding: 18px 0; }
     .help { color: #6b7280; font-size: 13px; line-height: 1.7; }
   </style>
+
+  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <header class="global-header">
@@ -99,15 +101,11 @@
   </div>
 
   <script>
-    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin
-      : 'http://localhost:4000';
-
-    const API = {
-      list: `${API_BASE}/channel`,
-      create: `${API_BASE}/channel`,
-      toggle: (id) => `${API_BASE}/channel/${encodeURIComponent(id)}/toggle`,
-      delete: (id) => `${API_BASE}/channel/${encodeURIComponent(id)}`,
+        const API = {
+      list: `${window.API_BASE || window.APP_CONFIG.API_BASE}/channel`,
+      create: `${window.API_BASE || window.APP_CONFIG.API_BASE}/channel`,
+      toggle: (id) => `${window.API_BASE || window.APP_CONFIG.API_BASE}/channel/${encodeURIComponent(id)}/toggle`,
+      delete: (id) => `${window.API_BASE || window.APP_CONFIG.API_BASE}/channel/${encodeURIComponent(id)}`,
     };
 
     const state = { list: [] };
@@ -259,36 +257,39 @@
       }
     }
 
-    document.getElementById('btnBack').addEventListener('click', () => {
-      window.location.href = 'chat.html';
-    });
+    // 初始化 - 等待DOM加载完成
+    window.onload = function() {
+      document.getElementById('btnBack').addEventListener('click', () => {
+        window.location.href = 'chat.html';
+      });
 
-    document.getElementById('btnReload').addEventListener('click', async () => {
-      try {
-        await loadList();
-        render();
-        setMsg('listMsg', '已刷新', false);
-      } catch (error) {
-        setMsg('listMsg', `刷新失败：${error.message || error}`);
-      }
-    });
+      document.getElementById('btnReload').addEventListener('click', async () => {
+        try {
+          await loadList();
+          render();
+          setMsg('listMsg', '已刷新', false);
+        } catch (error) {
+          setMsg('listMsg', `刷新失败：${error.message || error}`);
+        }
+      });
 
-    document.getElementById('btnAdd').addEventListener('click', addChannel);
-    document.getElementById('storeCode').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addChannel();
-      }
-    });
+      document.getElementById('btnAdd').addEventListener('click', addChannel);
+      document.getElementById('storeCode').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addChannel();
+        }
+      });
 
-    (async () => {
-      try {
-        await loadList();
-        render();
-      } catch (error) {
-        setMsg('listMsg', `加载失败：${error.message || error}`);
-      }
-    })();
+      (async () => {
+        try {
+          await loadList();
+          render();
+        } catch (error) {
+          setMsg('listMsg', `加载失败：${error.message || error}`);
+        }
+      })();
+    };
   </script>
 </body>
 </html>

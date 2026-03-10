@@ -1,18 +1,39 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity()
+@Entity('auto_reply')
 export class AutoReply {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ unique: true })
-  keyword: string;
+  @Column({ type: 'varchar', nullable: true })
+  keyword?: string;
 
-  @Column()
-  matchPattern: string;
+  @Column({ type: 'varchar', nullable: true })
+  matchPattern?: string;
 
-  @Column()
-  replyText: string;
+  @Column({ type: 'text', nullable: true })
+  replyText?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  channel?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  language?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  intent?: string;
+
+  @Column({ type: 'varchar', default: 'template' })
+  actionType: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  templateId?: string;
 
   @Column({ default: '默认分组' })
   groupName: string;

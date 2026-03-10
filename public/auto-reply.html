@@ -65,6 +65,8 @@
       .side { display:none; }
     }
   </style>
+
+  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <header class="global-header">
@@ -179,7 +181,9 @@
   </div>
 
   <script>
-    const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:4000';
+    const API_BASE = window.API_BASE || (window.APP_CONFIG && window.APP_CONFIG.API_BASE)
+      || (window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:4000');
+    window.API_BASE = API_BASE;
     const SITE_OPTIONS = ['MY','PH','SG','TH','VN'];
     const state = {
       list: [],
@@ -487,28 +491,31 @@
       }
     }
 
-    document.getElementById('btnBackChat').addEventListener('click', () => { window.location.href = 'chat.html'; });
-    document.getElementById('btnRefresh').addEventListener('click', () => { loadList().catch((e) => setMsg(e.message || '加载失败')); });
-    document.getElementById('btnAddGroup').addEventListener('click', () => { addGroup().catch((e) => setMsg(e.message || '添加分组失败')); });
-    document.getElementById('newGroupInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addGroup().catch((err) => setMsg(err.message || '添加分组失败'));
-      }
-    });
-    document.getElementById('btnDeleteGroup').addEventListener('click', () => { deleteGroup().catch((e) => setMsg(e.message || '删除分组失败')); });
-    document.getElementById('btnNewReply').addEventListener('click', () => { openEditor(null); });
+    // 初始化 - 等待DOM加载完成
+    window.onload = function() {
+      document.getElementById('btnBackChat').addEventListener('click', () => { window.location.href = 'chat.html'; });
+      document.getElementById('btnRefresh').addEventListener('click', () => { loadList().catch((e) => setMsg(e.message || '加载失败')); });
+      document.getElementById('btnAddGroup').addEventListener('click', () => { addGroup().catch((e) => setMsg(e.message || '添加分组失败')); });
+      document.getElementById('newGroupInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addGroup().catch((err) => setMsg(err.message || '添加分组失败'));
+        }
+      });
+      document.getElementById('btnDeleteGroup').addEventListener('click', () => { deleteGroup().catch((e) => setMsg(e.message || '删除分组失败')); });
+      document.getElementById('btnNewReply').addEventListener('click', () => { openEditor(null); });
 
-    document.getElementById('btnCloseEditor').addEventListener('click', closeEditor);
-    document.getElementById('editorMask').addEventListener('click', (e) => {
-      if (e.target.id === 'editorMask') closeEditor();
-    });
-    document.getElementById('btnSaveRule').addEventListener('click', () => { saveRule().catch((e) => setMsg(e.message || '保存失败')); });
-    document.getElementById('btnDeleteRule').addEventListener('click', () => { deleteEditingRule().catch((e) => setMsg(e.message || '删除失败')); });
-    document.getElementById('btnTranslate').addEventListener('click', () => { translateReply().catch((e) => setMsg(e.message || '翻译失败')); });
+      document.getElementById('btnCloseEditor').addEventListener('click', closeEditor);
+      document.getElementById('editorMask').addEventListener('click', (e) => {
+        if (e.target.id === 'editorMask') closeEditor();
+      });
+      document.getElementById('btnSaveRule').addEventListener('click', () => { saveRule().catch((e) => setMsg(e.message || '保存失败')); });
+      document.getElementById('btnDeleteRule').addEventListener('click', () => { deleteEditingRule().catch((e) => setMsg(e.message || '删除失败')); });
+      document.getElementById('btnTranslate').addEventListener('click', () => { translateReply().catch((e) => setMsg(e.message || '翻译失败')); });
 
-    initFromQuery();
-    loadList().catch((e) => setMsg(e.message || '加载失败'));
+      initFromQuery();
+      loadList().catch((e) => setMsg(e.message || '加载失败'));
+    };
   </script>
 </body>
 </html>

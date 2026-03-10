@@ -1,24 +1,43 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Request, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Post,
+  Request,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import type { Response } from 'express';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import type { Request as ExpressRequest } from 'express';
+import { User } from '../user/user.entity';
 
-@Controller('auth')
+interface AuthenticatedRequest extends ExpressRequest {
+  user?: User & { userId?: number; isSuperAdmin?: boolean };
+}
+
+@Controller({ path: 'auth', version: '1' })
 export class AuthController {
   constructor(private authService: AuthService) {}
 
   private resolveCookieMaxAge(): number | undefined {
-    const raw = String(process.env.JWT_COOKIE_MAX_AGE || '').trim().toLowerCase();
+    const raw = String(process.env.JWT_COOKIE_MAX_AGE || '')
+      .trim()
+      .toLowerCase();
     if (!raw) return 30 * 24 * 60 * 60 * 1000;
-    if (['0', 'none', 'never', 'session', 'false', 'off'].includes(raw)) return undefined;
+    if (['0', 'none', 'never', 'session', 'false', 'off'].includes(raw))
+      return undefined;
 
     const n = Number(raw);
     if (!Number.isFinite(n) || n <= 0) return 30 * 24 * 60 * 60 * 1000;
     return n;
   }
 
-  private assertSuperAdmin(req: any): void {
+  private assertSuperAdmin(req: AuthenticatedRequest): void {
     const isSuperAdmin = Boolean(req?.user?.isSuperAdmin);
     if (!isSuperAdmin) {
       throw new ForbiddenException('Super admin access required');
@@ -27,7 +46,7 @@ export class AuthController {
 
   @Post('login')
   @UseGuards(AuthGuard('local'))
-  async login(@Request() req, @Res({ passthrough: true }) res: Response) {
+  async login(@Request() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
     const loginResult = await this.authService.login(req.user);
     const maxAge = this.resolveCookieMaxAge();
     res.cookie('access_token', loginResult.access_token, {
@@ -54,7 +73,7 @@ export class AuthController {
   @Post('change-username')
   @UseGuards(JwtAuthGuard)
   async changeUsername(
-    @Request() req,
+    @Request() req: AuthenticatedRequest,
     @Body() body: { newUsername: string },
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -63,7 +82,10 @@ export class AuthController {
       throw new BadRequestException('无效用户');
     }
 
-    const updatedUser = await this.authService.changeUsername(userId, body?.newUsername || '');
+    const updatedUser = await this.authService.changeUsername(
+      userId,
+      body?.newUsername || '',
+    );
     const loginResult = await this.authService.login(updatedUser);
     const maxAge = this.resolveCookieMaxAge();
     res.cookie('access_token', loginResult.access_token, {
@@ -80,8 +102,13 @@ export class AuthController {
   @Post('change-password')
   @UseGuards(JwtAuthGuard)
   async changePassword(
-    @Request() req,
-    @Body() body: { currentPassword: string; newPassword: string; confirmPassword?: string },
+    @Request() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      currentPassword: string;
+      newPassword: string;
+      confirmPassword?: string;
+    },
   ) {
     const userId = Number(req?.user?.userId || 0);
     if (!userId) {
@@ -101,7 +128,7 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  async me(@Request() req) {
+  async me(@Request() req: AuthenticatedRequest) {
     const userId = Number(req?.user?.userId || 0);
     if (!userId) {
       throw new BadRequestException('无效用户');
@@ -112,7 +139,7 @@ export class AuthController {
 
   @Get('users')
   @UseGuards(JwtAuthGuard)
-  async listUsers(@Request() req) {
+  async listUsers(@Request() req: AuthenticatedRequest) {
     const actorUserId = Number(req?.user?.userId || 0);
     if (!actorUserId) {
       throw new BadRequestException('无效用户');
@@ -123,10 +150,7 @@ export class AuthController {
 
   @Post('admin/grant')
   @UseGuards(JwtAuthGuard)
-  async grantAdmin(
-    @Request() req,
-    @Body() body: { userId: number },
-  ) {
+  async grantAdmin(@Request() req: AuthenticatedRequest, @Body() body: { userId: number }) {
     this.assertSuperAdmin(req);
     const actorUserId = Number(req?.user?.userId || 0);
     if (!actorUserId) {
@@ -143,10 +167,7 @@ export class AuthController {
 
   @Post('admin/revoke')
   @UseGuards(JwtAuthGuard)
-  async revokeAdmin(
-    @Request() req,
-    @Body() body: { userId: number },
-  ) {
+  async revokeAdmin(@Request() req: AuthenticatedRequest, @Body() body: { userId: number }) {
     this.assertSuperAdmin(req);
     const actorUserId = Number(req?.user?.userId || 0);
     if (!actorUserId) {
@@ -164,8 +185,13 @@ export class AuthController {
   @Post('users/update')
   @UseGuards(JwtAuthGuard)
   async updateUser(
-    @Request() req,
-    @Body() body: { userId: number; newUsername?: string; role?: 'SUPER_ADMIN' | 'ADMIN' | 'USER' },
+    @Request() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      userId: number;
+      newUsername?: string;
+      role?: 'SUPER_ADMIN' | 'ADMIN' | 'USER';
+    },
   ) {
     this.assertSuperAdmin(req);
     const actorUserId = Number(req?.user?.userId || 0);

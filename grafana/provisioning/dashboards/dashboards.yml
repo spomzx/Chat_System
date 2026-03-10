@@ -1,0 +1,195 @@
+# Grafana仪表板配置
+apiVersion: 1
+
+providers:
+  # 客服系统仪表板
+  - name: 'Customer Service Dashboards'
+    orgId: 1
+    folder: 'Customer Service'
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: true
+
+  # 系统监控仪表板
+  - name: 'System Monitoring Dashboards'
+    orgId: 1
+    folder: 'System Monitoring'
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/system-dashboards
+
+# 预定义仪表板文件夹
+folders:
+  - name: Customer Service
+    uid: customer-service
+    title: Customer Service
+    url: /dashboards/f/customer-service/customer-service
+
+  - name: System Monitoring
+    uid: system-monitoring
+    title: System Monitoring
+    url: /dashboards/f/system-monitoring/system-monitoring
+
+  - name: Database Monitoring
+    uid: database-monitoring
+    title: Database Monitoring
+    url: /dashboards/f/database-monitoring/database-monitoring
+
+  - name: Message Queue Monitoring
+    uid: message-queue-monitoring
+    title: Message Queue Monitoring
+    url: /dashboards/f/message-queue-monitoring/message-queue-monitoring
+
+  - name: Application Performance
+    uid: application-performance
+    title: Application Performance
+    url: /dashboards/f/application-performance/application-performance
+
+# 仪表板模板变量（全局）
+templating:
+  list:
+    # 时间范围选择器
+    - name: time_range
+      label: Time Range
+      type: interval
+      query: '1h,6h,12h,1d,7d,30d'
+      current:
+        text: '1h'
+        value: '1h'
+      includeAll: false
+
+    # 环境选择器
+    - name: environment
+      label: Environment
+      type: custom
+      query: 'production,staging,development'
+      current:
+        text: 'production'
+        value: 'production'
+      includeAll: true
+      allValue: '.*'
+
+    # 服务选择器
+    - name: service
+      label: Service
+      type: query
+      datasource:
+        uid: 'prometheus'
+        type: 'prometheus'
+      query: 'label_values(up, job)'
+      refresh: 1
+      sort: 1
+      multi: true
+      includeAll: true
+      allValue: '.*'
+
+    # 实例选择器
+    - name: instance
+      label: Instance
+      type: query
+      datasource:
+        uid: 'prometheus'
+        type: 'prometheus'
+      query: 'label_values(up{job="$service"}, instance)'
+      refresh: 1
+      sort: 1
+      multi: true
+      includeAll: true
+      allValue: '.*'
+
+    # 错误级别选择器
+    - name: error_level
+      label: Error Level
+      type: custom
+      query: 'error,warning,info,debug'
+      current:
+        text: 'error'
+        value: 'error'
+      includeAll: true
+      allValue: '.*'
+
+# 告警通知渠道
+notifications:
+  channels:
+    - uid: email-notifications
+      name: Email Notifications
+      type: email
+      settings:
+        addresses: 'admin@example.com'
+        singleEmail: true
+
+    - uid: slack-notifications
+      name: Slack Notifications
+      type: slack
+      settings:
+        url: 'https://hooks.slack.com/services/...'
+        recipient: '#alerts'
+        username: 'Grafana'
+        icon_emoji: ':warning:'
+        mentionUsers: 'user1,user2'
+        mentionGroups: 'here'
+        mentionChannel: ''
+
+    - uid: webhook-notifications
+      name: Webhook Notifications
+      type: webhook
+      settings:
+        url: 'http://your-webhook-url'
+        httpMethod: 'POST'
+        username: ''
+        password: ''
+
+# 注释配置
+annotations:
+  list:
+    - name: Deployments
+      datasource:
+        uid: 'prometheus'
+        type: 'prometheus'
+      enable: true
+      iconColor: 'rgba(0, 211, 255, 1)'
+      query: 'kube_deployment_created{namespace="$namespace"}'
+
+    - name: Alerts
+      datasource:
+        uid: 'prometheus'
+        type: 'prometheus'
+      enable: true
+      iconColor: 'rgba(255, 96, 96, 1)'
+      query: 'ALERTS{alertstate="firing"}'
+
+# 链接配置
+links:
+  - title: Customer Service Documentation
+    url: 'https://docs.example.com/customer-service'
+    targetBlank: true
+    icon: 'external link'
+    tags: ['documentation']
+
+  - title: API Documentation
+    url: 'http://localhost:4000/api/docs'
+    targetBlank: true
+    icon: 'book'
+    tags: ['api', 'documentation']
+
+  - title: System Status
+    url: 'http://localhost:4000/api/health'
+    targetBlank: true
+    icon: 'heart'
+    tags: ['health', 'status']
+
+# 默认首选项
+preferences:
+  theme: dark
+  timezone: browser
+  weekStart: sunday
+  homeDashboardUID: 'customer-service-overview'
