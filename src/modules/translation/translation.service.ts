@@ -66,7 +66,7 @@ export class TranslationService {
     'th-TH': 'th',
     'vi-VN': 'vie',
     'ms-MY': 'ms',
-    'tl-PH': 'tl',
+    'tl-PH': 'fil',
     'id-ID': 'id',
     'my-MM': 'bur',
     'km-KH': 'km',
@@ -352,6 +352,31 @@ export class TranslationService {
       this.maybeLogMetricsSummary();
       return input;
     }
+  }
+
+  async detectLanguage(text: string): Promise<string> {
+    const input = String(text || '').trim();
+    if (!input) {
+      return 'auto';
+    }
+
+    if (/[\u4e00-\u9fff]/.test(input)) {
+      return 'zh-CN';
+    }
+    if (/[\u0E00-\u0E7F]/.test(input)) {
+      return 'th-TH';
+    }
+    if (/[\u0980-\u09FF]/.test(input)) {
+      return 'bn-BD';
+    }
+    if (/[\u3040-\u30FF]/.test(input)) {
+      return 'ja-JP';
+    }
+    if (/[\uAC00-\uD7AF]/.test(input)) {
+      return 'ko-KR';
+    }
+
+    return 'en-US';
   }
 
   private isTimeoutError(error: unknown): boolean {

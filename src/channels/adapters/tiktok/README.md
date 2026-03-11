@@ -1,0 +1,1 @@
+TikTok channel adapter placeholder.

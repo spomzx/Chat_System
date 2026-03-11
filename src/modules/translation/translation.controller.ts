@@ -5,10 +5,10 @@ import {
   Headers,
   Query,
   UnauthorizedException,
-  UseGuards,
+  Version,
+  VERSION_NEUTRAL,
 } from '@nestjs/common';
 import { TranslationService } from './translation.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('translation')
 export class TranslationController {
@@ -22,7 +22,7 @@ export class TranslationController {
   }
 
   @Get('translate')
-  @UseGuards(JwtAuthGuard)
+  @Version(VERSION_NEUTRAL)
   async translate(
     @Query('text') text: string,
     @Query('target') target: string,

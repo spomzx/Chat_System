@@ -24,6 +24,10 @@
  */
 import { Injectable } from '@nestjs/common';
 import { DebugService } from '../../common/debug/debug.service';
+import {
+  ProductKnowledgeService,
+  ProductKnowledgeSnippet,
+} from '../product-knowledge/product-knowledge.service';
 
 export type AiFallbackResult = {
   suggestedReply: string;
@@ -34,7 +38,10 @@ export type AiFallbackResult = {
 
 @Injectable()
 export class AiFallbackService {
-  constructor(private readonly debugService: DebugService) {}
+  constructor(
+    private readonly debugService: DebugService,
+    private readonly productKnowledgeService: ProductKnowledgeService,
+  ) {}
 
   async generateSuggestedReply(input: {
     channel?: string;
@@ -86,13 +93,27 @@ export class AiFallbackService {
 
     // ===== AI Prompt 构建区域 =====
     // 这里负责把用户消息转换为 AI prompt
-    const prompt = this.buildPrompt(input);
+    const knowledgeSnippets = await this.productKnowledgeService.searchKnowledge({
+      channel: String(input.channel || '').trim() || undefined,
+      languageCode: String(input.language || '').trim() || undefined,
+      query: input.text,
+      limit: 3,
+    });
+
+    // Pipeline hook for future RAG strategy selection.
+    await this.getKnowledgeContextForMessage(
+      input.text,
+      String(input.language || '').trim() || undefined,
+      String(input.channel || '').trim() || undefined,
+    );
+
+    const prompt = this.buildPrompt(input, knowledgeSnippets);
     this.debugService.log({
       stage: 'ai_prompt_built',
       conversationId: input.conversationId,
       messageId: null,
       input: { channel: input.channel || null, language: input.language || null },
-      decision: { model },
+      decision: { model, knowledgeCount: knowledgeSnippets.length },
       output: { prompt },
     });
 
@@ -171,19 +192,51 @@ export class AiFallbackService {
     }
   }
 
+  async getKnowledgeContextForMessage(
+    query: string,
+    languageCode?: string,
+    channel?: string,
+  ): Promise<string> {
+    return this.productKnowledgeService.getKnowledgeContextForMessage(
+      query,
+      languageCode,
+      channel,
+    );
+  }
+
   private buildPrompt(input: {
     language?: string;
     text: string;
     channel?: string;
-  }): { system: string; user: string } {
+  }, snippets: ProductKnowledgeSnippet[]): { system: string; user: string } {
     const language = String(input.language || '').trim();
     const channel = String(input.channel || '').trim();
     const system =
       'You are a TikTok Shop customer support assistant. Keep the reply within 2 sentences and stay polite and practical. ' +
-      'Do not fabricate any order details. If information is insufficient, ask the customer to provide order number, product name, or issue details.';
+      'Do not fabricate any order details. If information is insufficient, ask the customer to provide order number, product name, or issue details. ' +
+      'When product knowledge context is provided, prioritize those facts and avoid adding unsupported details.';
+
+    const knowledgeBlock = snippets.length
+      ? snippets
+          .map((item, index) => {
+            const parts = [
+              `#${index + 1}`,
+              item.productName ? `Product: ${item.productName}` : null,
+              item.sku ? `SKU: ${item.sku}` : null,
+              item.category ? `Category: ${item.category}` : null,
+              `Q: ${item.question}`,
+              `A: ${item.answer}`,
+              item.tags?.length ? `Tags: ${item.tags.join(', ')}` : null,
+            ].filter(Boolean);
+            return parts.join(' | ');
+          })
+          .join('\n')
+      : '';
+
     const user = [
       channel ? `Channel: ${channel}` : null,
       language ? `Language: ${language}` : null,
+      knowledgeBlock ? `Product knowledge:\n${knowledgeBlock}` : null,
       `Customer message: ${input.text}`,
     ]
       .filter(Boolean)

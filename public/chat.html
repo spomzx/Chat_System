@@ -6,13 +6,10 @@
     <title>客服聊天系统</title>
     <link rel="stylesheet" href="chat.css?v=20260306-1" />
     <script src="chat.js?v=20260306-9" defer></script>
-  <script src="fix_nav_stuck.js" defer></script>
-  <script src="nav_safe_minimal.js" defer></script>
-  <script src="fix_nav_stuck.js" defer></script>
-  <script src="global_nav_fix.js" defer></script>
-  <script src="fix_navigation.js" defer></script>
-  
-  <script src="config.js"></script></head>
+    <script src="nav-config.js"></script>
+    <script src="global_nav_fix.js" defer></script>
+    <script src="config.js"></script>
+  </head>
 
   <body>
   <div class="app-container">
@@ -20,15 +17,7 @@
     <header class="app-header">
       <div class="header-left">
         <h1 class="app-title">客服聊天系统</h1>
-        <div class="header-tabs">
-          <button class="header-tab active" data-tab="chat">会话</button>
-          <button class="header-tab" data-tab="orders" onclick="window.location.href='orders.html'">订单</button>
-          <button class="header-tab" data-tab="auto-reply" onclick="window.location.href='auto-reply.html'">自动回复</button>
-          <button class="header-tab" data-tab="channel-settings" onclick="window.location.href='channel-settings.html'">渠道设置</button>
-          <button class="header-tab" data-tab="settings" onclick="window.location.href='settings.html'">设置</button>
-          <button class="header-tab" data-tab="system-logs" onclick="window.location.href='system-logs.html'">系统日志</button>
-          <button class="header-tab" data-tab="user-management" onclick="window.location.href='user-management.html'">用户管理</button>
-        </div>
+        <div class="header-tabs" data-nav-container="header-tabs"></div>
       </div>
       <div class="header-right">
         <div class="business-shortcuts">

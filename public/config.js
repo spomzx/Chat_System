@@ -51,8 +51,8 @@
     
     // WebSocket配置
     SOCKET_URL: window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin.replace('http', 'ws')
-      : 'ws://localhost:4000',
+      ? window.location.origin
+      : 'http://localhost:4000',
     
     // 功能开关
     FEATURES: {
@@ -75,8 +75,8 @@
       ? window.location.origin
       : 'http://localhost:4000',
     SOCKET_URL: window.location.origin && window.location.origin.startsWith('http')
-      ? window.location.origin.replace('http', 'ws')
-      : 'ws://localhost:4000',
+      ? window.location.origin
+      : 'http://localhost:4000',
     FEATURES: {
       ...defaultConfig.FEATURES,
       DEBUG_LOGGING: true
@@ -86,7 +86,7 @@
   // 生产环境配置
   const prodConfig = {
     API_BASE: window.location.origin,
-    SOCKET_URL: window.location.origin.replace('http', 'ws'),
+    SOCKET_URL: window.location.origin,
     FEATURES: {
       ...defaultConfig.FEATURES,
       DEBUG_LOGGING: false

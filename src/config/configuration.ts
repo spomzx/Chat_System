@@ -1,4 +1,5 @@
 import * as Joi from 'joi';
+import { FeatureFlags, resolveFeatureFlags } from './features.config';
 
 export interface Configuration {
   NODE_ENV: string;
@@ -6,12 +7,21 @@ export interface Configuration {
   DATABASE_TYPE: string;
   DATABASE_PATH: string;
   TYPEORM_SYNCHRONIZE: boolean;
+  TYPEORM_LOGGING: boolean;
   POSTGRES_HOST: string;
   POSTGRES_PORT: number;
   POSTGRES_USERNAME: string;
   POSTGRES_PASSWORD: string;
   POSTGRES_DATABASE: string;
   POSTGRES_SSL: boolean;
+  POSTGRES_SSL_REJECT_UNAUTHORIZED: boolean;
+  POSTGRES_POOL_MIN: number;
+  POSTGRES_POOL_MAX: number;
+  POSTGRES_CONNECTION_TIMEOUT_MS: number;
+  POSTGRES_IDLE_TIMEOUT_MS: number;
+  SQLITE_ENABLE_WAL: boolean;
+  SQLITE_BUSY_ERROR_RETRY: number;
+  SQLITE_BUSY_TIMEOUT_MS: number;
   CORS_ORIGINS: string[];
   API_PREFIX: string;
   REQUEST_BODY_LIMIT: string;
@@ -30,16 +40,45 @@ export interface Configuration {
   SENTRY_DSN: string;
   SENTRY_ENVIRONMENT: string;
   SENTRY_TRACES_SAMPLE_RATE: number;
+  FEATURE_AGENT: boolean;
+  FEATURE_ORDER: boolean;
+  FEATURE_DASHBOARD: boolean;
+  FEATURE_ANALYTICS: boolean;
+  FEATURE_LOGS: boolean;
+  FEATURE_DATA_EXPORT: boolean;
+  FEATURE_MQ: boolean;
+  FEATURE_TRANSLATION_QUEUE: boolean;
+  FEATURE_SEND_QUEUE: boolean;
+  REDIS_HOST: string;
+  REDIS_PORT: number;
+  REDIS_PASSWORD: string;
+  REDIS_DB: number;
+  REDIS_TLS: boolean;
+  DEFAULT_TRANSLATION_PROVIDER: string;
+  DEFAULT_TRANSLATION_MODE: string;
+  DEFAULT_AGENT_LANGUAGE: string;
+  features: FeatureFlags;
 }
 
 export const configuration = (): Configuration => ({
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: parseInt(process.env.PORT || '4000', 10),
-  DATABASE_TYPE: process.env.DATABASE_TYPE || 'sqlite',
+  DATABASE_TYPE:
+    process.env.DATABASE_TYPE ||
+    ((process.env.NODE_ENV || 'development') === 'production'
+      ? 'postgres'
+      : 'sqlite'),
   DATABASE_PATH: process.env.DATABASE_PATH || 'chat_system.db',
   TYPEORM_SYNCHRONIZE: process.env.TYPEORM_SYNCHRONIZE
-    ? process.env.TYPEORM_SYNCHRONIZE.toLowerCase() === 'true'
-    : process.env.NODE_ENV !== 'production',
+    ? ['1', 'true', 'yes', 'on'].includes(
+        process.env.TYPEORM_SYNCHRONIZE.toLowerCase(),
+      )
+    : false,
+  TYPEORM_LOGGING: process.env.TYPEORM_LOGGING
+    ? ['1', 'true', 'yes', 'on'].includes(
+        process.env.TYPEORM_LOGGING.toLowerCase(),
+      )
+    : (process.env.NODE_ENV || 'development') !== 'production',
   POSTGRES_HOST: process.env.POSTGRES_HOST || 'localhost',
   POSTGRES_PORT: parseInt(process.env.POSTGRES_PORT || '5432', 10),
   POSTGRES_USERNAME: process.env.POSTGRES_USERNAME || 'postgres',
@@ -50,6 +89,35 @@ export const configuration = (): Configuration => ({
         process.env.POSTGRES_SSL.toLowerCase(),
       )
     : false,
+  POSTGRES_SSL_REJECT_UNAUTHORIZED: process.env
+    .POSTGRES_SSL_REJECT_UNAUTHORIZED
+    ? ['1', 'true', 'yes', 'on'].includes(
+        process.env.POSTGRES_SSL_REJECT_UNAUTHORIZED.toLowerCase(),
+      )
+    : true,
+  POSTGRES_POOL_MIN: parseInt(process.env.POSTGRES_POOL_MIN || '2', 10),
+  POSTGRES_POOL_MAX: parseInt(process.env.POSTGRES_POOL_MAX || '20', 10),
+  POSTGRES_CONNECTION_TIMEOUT_MS: parseInt(
+    process.env.POSTGRES_CONNECTION_TIMEOUT_MS || '5000',
+    10,
+  ),
+  POSTGRES_IDLE_TIMEOUT_MS: parseInt(
+    process.env.POSTGRES_IDLE_TIMEOUT_MS || '30000',
+    10,
+  ),
+  SQLITE_ENABLE_WAL: process.env.SQLITE_ENABLE_WAL
+    ? ['1', 'true', 'yes', 'on'].includes(
+        process.env.SQLITE_ENABLE_WAL.toLowerCase(),
+      )
+    : true,
+  SQLITE_BUSY_ERROR_RETRY: parseInt(
+    process.env.SQLITE_BUSY_ERROR_RETRY || '50',
+    10,
+  ),
+  SQLITE_BUSY_TIMEOUT_MS: parseInt(
+    process.env.SQLITE_BUSY_TIMEOUT_MS || '3000',
+    10,
+  ),
   CORS_ORIGINS: process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',')
     : ['http://localhost:3000', 'http://localhost:4000'],
@@ -82,6 +150,45 @@ export const configuration = (): Configuration => ({
   SENTRY_TRACES_SAMPLE_RATE: parseFloat(
     process.env.SENTRY_TRACES_SAMPLE_RATE || '0.1',
   ),
+  FEATURE_AGENT: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_AGENT || 'false').toLowerCase(),
+  ),
+  FEATURE_ORDER: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_ORDER || 'false').toLowerCase(),
+  ),
+  FEATURE_DASHBOARD: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_DASHBOARD || 'false').toLowerCase(),
+  ),
+  FEATURE_ANALYTICS: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_ANALYTICS || 'false').toLowerCase(),
+  ),
+  FEATURE_LOGS: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_LOGS || 'false').toLowerCase(),
+  ),
+  FEATURE_DATA_EXPORT: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_DATA_EXPORT || 'false').toLowerCase(),
+  ),
+  FEATURE_MQ: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_MQ || 'false').toLowerCase(),
+  ),
+  FEATURE_TRANSLATION_QUEUE: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_TRANSLATION_QUEUE || 'false').toLowerCase(),
+  ),
+  FEATURE_SEND_QUEUE: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_SEND_QUEUE || 'false').toLowerCase(),
+  ),
+  REDIS_HOST: process.env.REDIS_HOST || 'localhost',
+  REDIS_PORT: parseInt(process.env.REDIS_PORT || '6379', 10),
+  REDIS_PASSWORD: process.env.REDIS_PASSWORD || '',
+  REDIS_DB: parseInt(process.env.REDIS_DB || '0', 10),
+  REDIS_TLS: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.REDIS_TLS || 'false').toLowerCase(),
+  ),
+  DEFAULT_TRANSLATION_PROVIDER:
+    process.env.DEFAULT_TRANSLATION_PROVIDER || 'default',
+  DEFAULT_TRANSLATION_MODE: process.env.DEFAULT_TRANSLATION_MODE || 'auto',
+  DEFAULT_AGENT_LANGUAGE: process.env.DEFAULT_AGENT_LANGUAGE || 'zh-CN',
+  features: resolveFeatureFlags(process.env),
 });
 
 export const validationSchema = Joi.object({
@@ -89,15 +196,24 @@ export const validationSchema = Joi.object({
     .valid('development', 'production', 'test')
     .default('development'),
   PORT: Joi.number().port().default(4000),
-  DATABASE_TYPE: Joi.string().valid('sqlite', 'postgres').default('sqlite'),
+  DATABASE_TYPE: Joi.string().valid('sqlite', 'postgres').optional(),
   DATABASE_PATH: Joi.string().default('chat_system.db'),
   TYPEORM_SYNCHRONIZE: Joi.boolean().default(false),
+  TYPEORM_LOGGING: Joi.boolean().default(false),
   POSTGRES_HOST: Joi.string().default('localhost'),
   POSTGRES_PORT: Joi.number().port().default(5432),
   POSTGRES_USERNAME: Joi.string().default('postgres'),
   POSTGRES_PASSWORD: Joi.string().default(''),
   POSTGRES_DATABASE: Joi.string().default('chat_system'),
   POSTGRES_SSL: Joi.boolean().default(false),
+  POSTGRES_SSL_REJECT_UNAUTHORIZED: Joi.boolean().default(true),
+  POSTGRES_POOL_MIN: Joi.number().min(0).default(2),
+  POSTGRES_POOL_MAX: Joi.number().min(1).default(20),
+  POSTGRES_CONNECTION_TIMEOUT_MS: Joi.number().min(1000).default(5000),
+  POSTGRES_IDLE_TIMEOUT_MS: Joi.number().min(1000).default(30000),
+  SQLITE_ENABLE_WAL: Joi.boolean().default(true),
+  SQLITE_BUSY_ERROR_RETRY: Joi.number().min(0).default(50),
+  SQLITE_BUSY_TIMEOUT_MS: Joi.number().min(0).default(3000),
   CORS_ORIGINS: Joi.string().optional(),
   API_PREFIX: Joi.string().default('api'),
   REQUEST_BODY_LIMIT: Joi.string().default('10mb'),
@@ -120,4 +236,21 @@ export const validationSchema = Joi.object({
   SENTRY_DSN: Joi.string().uri().allow('').default(''),
   SENTRY_ENVIRONMENT: Joi.string().default('development'),
   SENTRY_TRACES_SAMPLE_RATE: Joi.number().min(0).max(1).default(0.1),
+  FEATURE_AGENT: Joi.boolean().default(false),
+  FEATURE_ORDER: Joi.boolean().default(false),
+  FEATURE_DASHBOARD: Joi.boolean().default(false),
+  FEATURE_ANALYTICS: Joi.boolean().default(false),
+  FEATURE_LOGS: Joi.boolean().default(false),
+  FEATURE_DATA_EXPORT: Joi.boolean().default(false),
+  FEATURE_MQ: Joi.boolean().default(false),
+  FEATURE_TRANSLATION_QUEUE: Joi.boolean().default(false),
+  FEATURE_SEND_QUEUE: Joi.boolean().default(false),
+  REDIS_HOST: Joi.string().default('localhost'),
+  REDIS_PORT: Joi.number().port().default(6379),
+  REDIS_PASSWORD: Joi.string().allow('').default(''),
+  REDIS_DB: Joi.number().min(0).default(0),
+  REDIS_TLS: Joi.boolean().default(false),
+  DEFAULT_TRANSLATION_PROVIDER: Joi.string().default('default'),
+  DEFAULT_TRANSLATION_MODE: Joi.string().valid('auto', 'review', 'disabled').default('auto'),
+  DEFAULT_AGENT_LANGUAGE: Joi.string().default('zh-CN'),
 });

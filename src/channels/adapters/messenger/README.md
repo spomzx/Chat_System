@@ -1,0 +1,1 @@
+Messenger channel adapter placeholder.

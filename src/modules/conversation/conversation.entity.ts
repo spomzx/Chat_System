@@ -32,6 +32,18 @@ export class Conversation {
   @Column({ type: 'varchar', nullable: true })
   language?: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  primaryLanguage?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  lastDetectedLanguage?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  translationProvider?: string;
+
+  @Column({ type: 'varchar', nullable: true, default: 'auto' })
+  translationMode?: string;
+
   @Column({ type: 'text', nullable: true })
   lastMessageText?: string;
 

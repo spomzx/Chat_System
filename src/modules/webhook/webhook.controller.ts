@@ -9,11 +9,12 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { createHmac, timingSafeEqual } from 'crypto';
-import { MessageService } from '../message/message.service';
 import { EventsService } from '../events/events.service';
 import { DebugService } from '../../common/debug/debug.service';
+import { UnifiedMessageFlowService } from '../chat-domain/services/unified-message-flow.service';
+import { TikTokWebhookAdapter } from './adapters/tiktok-webhook.adapter';
+import { ShopifyWebhookAdapter } from './adapters/shopify-webhook.adapter';
 import type {
-  NormalizedTikTokWebhook,
   TikTokWebhookPayload,
 } from './dto/tiktok-webhook.dto';
 
@@ -28,7 +29,9 @@ export class WebhookController {
   private readonly replayCache = new Map<string, number>();
 
   constructor(
-    private readonly messageService: MessageService,
+    private readonly unifiedMessageFlowService: UnifiedMessageFlowService,
+    private readonly tiktokWebhookAdapter: TikTokWebhookAdapter,
+    private readonly shopifyWebhookAdapter: ShopifyWebhookAdapter,
     private readonly events: EventsService,
     private readonly debugService: DebugService,
   ) {}
@@ -44,62 +47,30 @@ export class WebhookController {
     ).trim();
   }
 
-  private normalizeTikTokWebhook(body: TikTokWebhookPayload): NormalizedTikTokWebhook {
-    const conversationId = String(
-      body?.conversation_id ?? body?.conversationId ?? 'unknown_conv',
-    ).trim();
-    const externalMessageId = String(
-      body?.message_id ?? body?.messageId ?? `in_${Date.now()}`,
-    ).trim();
-    const storeId = String(body?.store_id ?? body?.storeId ?? 'unknown_store').trim();
-    const customerId = String(body?.customer_id ?? body?.customerId ?? '').trim();
-    const customerDisplayName = String(
-      body?.customer_display_name ?? body?.customerName ?? body?.customerDisplayName ?? '',
-    ).trim();
-    const language = String(body?.content?.language ?? body?.language ?? '').trim();
-    const text = String(body?.content?.text ?? body?.text ?? '').trim();
-
-    return {
-      conversationId: conversationId || 'unknown_conv',
-      externalMessageId: externalMessageId || `in_${Date.now()}`,
-      storeId: storeId || 'unknown_store',
-      customerId: customerId || undefined,
-      customerDisplayName: customerDisplayName || undefined,
-      language: language || undefined,
-      text,
-      rawPayload: body,
-    };
-  }
-
   @Post('/webhook/tiktok')
   async tiktok(@Req() req: Request, @Body() body: TikTokWebhookPayload) {
     this.assertTikTokConfig();
     this.verifyTikTokWebhookRequest(req, body);
-    const normalized = this.normalizeTikTokWebhook(body);
+    const unifiedInbound = this.tiktokWebhookAdapter.toUnifiedInboundMessage(body);
 
     this.debugService.log({
       stage: 'webhook_received',
-      conversationId: normalized.conversationId,
-      messageId: normalized.externalMessageId,
+      conversationId: unifiedInbound.externalConversationId,
+      messageId: unifiedInbound.externalMessageId,
       input: {
         channel: 'TIKTOK_SHOP',
-        storeId: normalized.storeId,
+        storeId: unifiedInbound.channelAccountId,
       },
       decision: { verified: true },
       output: null,
     });
 
-    const result = await this.messageService.ingestInbound({
-      channel: 'TIKTOK_SHOP',
-      storeId: normalized.storeId,
-      customerId: normalized.customerId,
-      customerDisplayName: normalized.customerDisplayName,
-      language: normalized.language,
-      countrySource: this.resolveCountrySource(body),
-      conversationId: normalized.conversationId,
-      externalMessageId: normalized.externalMessageId,
-      content: { text: normalized.text, language: normalized.language },
-      rawPayload: normalized.rawPayload,
+    const result = await this.unifiedMessageFlowService.handleInboundMessage({
+      ...unifiedInbound,
+      metadata: {
+        ...(unifiedInbound.metadata || {}),
+        countrySource: this.resolveCountrySource(body),
+      },
     });
 
     this.events.emit({
@@ -112,34 +83,26 @@ export class WebhookController {
   @Post('/webhook/shopify')
   async shopify(@Req() req: Request, @Body() body: any) {
     this.verifyWebhookRequest(req, body, this.webhookSecret, 'shopify');
-
-    const conversationId =
-      body?.conversation_id ??
-      body?.conversationId ??
-      body?.id ??
-      'unknown_conv';
-
-    const channelMessageId = body?.message_id ?? body?.id ?? `in_${Date.now()}`;
+    const unifiedInbound = this.shopifyWebhookAdapter.toUnifiedInboundMessage(body);
 
     this.debugService.log({
       stage: 'webhook_received',
-      conversationId: String(conversationId || ''),
-      messageId: String(channelMessageId || ''),
+      conversationId: unifiedInbound.externalConversationId,
+      messageId: unifiedInbound.externalMessageId,
       input: {
-        channel: 'SHOPIFY',
-        storeId: body?.store_id ?? body?.shop_id ?? 'unknown_store',
+        channel: unifiedInbound.channelType,
+        storeId: unifiedInbound.channelAccountId,
       },
       decision: { verified: true },
       output: null,
     });
 
-    const result = await this.messageService.ingestInbound({
-      channel: 'SHOPIFY',
-      storeId: body?.store_id ?? body?.shop_id ?? 'unknown_store',
-      countrySource: this.resolveCountrySource(body),
-      conversationId: conversationId,
-      externalMessageId: String(channelMessageId || ''),
-      content: body,
+    const result = await this.unifiedMessageFlowService.handleInboundMessage({
+      ...unifiedInbound,
+      metadata: {
+        ...(unifiedInbound.metadata || {}),
+        countrySource: this.resolveCountrySource(body),
+      },
     });
 
     // ✅ 推送实时事件
@@ -279,31 +242,26 @@ export class WebhookController {
         body?.conversationId || body?.conversation_id || `test_conv_${Date.now()}`,
       messageId: body?.messageId || body?.message_id || `test_msg_${Date.now()}`,
     };
-    const normalized = this.normalizeTikTokWebhook(testBody);
+    const unifiedInbound = this.tiktokWebhookAdapter.toUnifiedInboundMessage(testBody);
     this.debugService.log({
       stage: 'webhook_received',
-      conversationId: normalized.conversationId,
-      messageId: normalized.externalMessageId,
+      conversationId: unifiedInbound.externalConversationId,
+      messageId: unifiedInbound.externalMessageId,
       input: {
         channel: 'TIKTOK_SHOP',
-        storeId: normalized.storeId,
+        storeId: unifiedInbound.channelAccountId,
         test: true,
       },
       decision: { verified: false },
       output: null,
     });
 
-    const result = await this.messageService.ingestInbound({
-      channel: 'TIKTOK_SHOP',
-      storeId: normalized.storeId,
-      customerId: normalized.customerId,
-      customerDisplayName: normalized.customerDisplayName,
-      language: normalized.language,
-      countrySource: this.resolveCountrySource(body),
-      conversationId: normalized.conversationId,
-      externalMessageId: normalized.externalMessageId,
-      content: { text: normalized.text, language: normalized.language },
-      rawPayload: normalized.rawPayload,
+    const result = await this.unifiedMessageFlowService.handleInboundMessage({
+      ...unifiedInbound,
+      metadata: {
+        ...(unifiedInbound.metadata || {}),
+        countrySource: this.resolveCountrySource(body),
+      },
     });
 
     this.events.emit({
@@ -315,13 +273,13 @@ export class WebhookController {
       conversationId: result.conversationId,
       messageId: result.messageId,
       normalizedMessage: {
-        conversationId: normalized.conversationId,
-        externalMessageId: normalized.externalMessageId,
-        storeId: normalized.storeId,
-        customerId: normalized.customerId || null,
-        customerDisplayName: normalized.customerDisplayName || null,
-        language: normalized.language || null,
-        text: normalized.text,
+        conversationId: unifiedInbound.externalConversationId,
+        externalMessageId: unifiedInbound.externalMessageId,
+        storeId: unifiedInbound.channelAccountId,
+        customerId: unifiedInbound.externalCustomerId || null,
+        customerDisplayName: unifiedInbound.senderName || null,
+        language: unifiedInbound.detectedLanguage || null,
+        text: unifiedInbound.content,
       },
     };
   }

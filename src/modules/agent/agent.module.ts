@@ -25,4 +25,6 @@ import { DebugModule } from '../../common/debug/debug.module';
   providers: [AgentService],
   exports: [AgentService],
 })
+// TODO(architecture-round-3): split this optional module into agent-core and
+// agent-advanced to separate basic online/claim flow from advanced routing/KPI.
 export class AgentModule {}

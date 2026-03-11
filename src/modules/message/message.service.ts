@@ -1,5 +1,5 @@
 // src/modules/message/message.service.ts
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -8,13 +8,16 @@ import { ChannelAdapterManager } from './channel.adapter.manager';
 import { MessageTemplateService } from './template/message.template.service';
 import { EventsService } from '../events/events.service';
 import { AutoReplyService } from './auto-reply.service';
-import { AgentService } from '../agent/agent.service';
 import { Message, MessageStatus, MessageType } from './message.entity';
 import { LogsService } from '../logs/logs.service';
 import { Configuration } from '../../config/configuration';
 import { DebugService } from '../../common/debug/debug.service';
 import { RuleEngineService } from './rule-engine.service';
 import { AiFallbackService } from './ai-fallback.service';
+import {
+  AGENT_RESPONDER,
+} from '../../core/contracts/agent-responder.port';
+import type { AgentResponderPort } from '../../core/contracts/agent-responder.port';
 
 // 不要 import 不存在的 event-bus，避免 TS2307。
 // SSE 刷新一般由 ConversationService append/patch 触发；你们若有事件总线再另行接入。
@@ -50,13 +53,15 @@ export class MessageService {
     private readonly templateService: MessageTemplateService,
     private readonly eventsService: EventsService,
     private readonly autoReplyService: AutoReplyService,
-    private readonly agentService: AgentService,
     private readonly logsService: LogsService,
     private readonly configService: ConfigService<Configuration>,
     private readonly debugService: DebugService,
     private readonly ruleEngineService: RuleEngineService,
     private readonly aiFallbackService: AiFallbackService,
     @InjectRepository(Message) private messageRepository: Repository<Message>,
+    @Optional()
+    @Inject(AGENT_RESPONDER)
+    private readonly agentResponder?: AgentResponderPort,
   ) {
     this.autoReplyEnabled = this.configService.get<boolean>(
       'AUTO_REPLY_ENABLED',
@@ -741,7 +746,7 @@ export class MessageService {
     channel: string;
     text: string;
   }): Promise<string> {
-    if (!this.agentService.isAutoAgentEnabled()) {
+    if (!this.agentResponder?.isEnabled()) {
       return '';
     }
 
@@ -753,7 +758,7 @@ export class MessageService {
         return '';
       }
 
-      return await this.agentService.generateReply(input);
+      return await this.agentResponder.generateReply(input);
     } catch {
       return '';
     }

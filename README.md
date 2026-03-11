@@ -2,12 +2,34 @@
 
 ## 项目介绍
 
-这是一个客服系统，支持实时通信功能，使用 Express + Socket.IO 构建。
+这是一个客服系统，支持实时通信功能，后端统一为 NestJS。
+
+当前 MVP 默认仅启用核心客服能力（认证、会话、消息、渠道、Webhook、翻译、WebSocket、健康检查）。
+管理类能力通过 feature flag 按需启用，默认关闭（如 agent/order/dashboard/analytics/logs/data-export）。
+
+当前前端为 Console MVP（多页面控制台），主入口页面为：
+- `auth.html`
+- `chat.html`
+- `channel-settings.html`
+- `auto-reply.html`
+
+后续建议将 console 收敛为单一前端应用（SPA），本阶段保持现有页面与路径兼容。
+
+## 架构分层（蓝图）
+
+- `src/core`：基础抽象与接口
+- `src/modules`：业务域模块
+- `src/modules/chat-domain`：聊天主域聚合入口
+- `src/channels`：渠道抽象与适配器预留
+- `src/ai`：AI 抽象层与用例骨架
+- `src/infra`：基础设施实现层
+- `src/shared`：共享常量与工具
+
+说明：本轮以“骨架 + 聚合 + 兼容导出”为主，不做推倒重写。
 
 ## 技术栈
 
 - Node.js 18+
-- Express
 - Socket.IO
 - NestJS
 - TypeScript
@@ -39,12 +61,6 @@ cp .env.example .env
 npm run dev
 ```
 
-### 仅启动 Express + Socket.IO（兼容旧入口）
-
-```bash
-npm run start:express
-```
-
 ### 生产模式
 
 ```bash
@@ -63,7 +79,6 @@ npm run start:dev
 
 ## 访问地址
 
-- Express + Socket.IO 服务器：http://localhost:4000
 - NestJS 服务器：http://localhost:4000
 - API文档（Swagger）：http://localhost:4000/api/docs
 - RabbitMQ管理界面：http://localhost:15672 (guest/guest)
@@ -73,7 +88,6 @@ npm run start:dev
 
 - `public/` - 静态文件目录
 - `src/` - NestJS 源代码目录
-- `server.js` - Express + Socket.IO 服务器
 - `package.json` - 项目配置和依赖
 - `.env.example` - 环境变量示例
 - `Dockerfile` - Docker容器构建配置
@@ -102,6 +116,56 @@ npm run start:dev
 - 缓存管理
 - 结构化日志记录
 - Sentry错误监控
+
+## Product Knowledge v1.1 Pro
+
+商品知识库升级为多语言知识中台，采用 3 张表：
+
+- `product_catalog`：商品目录信息（名称、SKU、渠道、类目）
+- `product_knowledge`：知识条目（语言、问题、答案、标签）
+- `product_knowledge_chunk`：自动切分后的 chunk（用于后续向量检索/RAG）
+
+支持语言：`zh-CN`、`en`、`th`、`ms`、`vi`。
+
+主要接口（需 JWT）：
+
+- `POST /api/v1/product-knowledge/catalogs`
+- `GET /api/v1/product-knowledge/catalogs`
+- `PUT /api/v1/product-knowledge/catalogs/:id`
+- `DELETE /api/v1/product-knowledge/catalogs/:id`
+- `POST /api/v1/product-knowledge`
+- `GET /api/v1/product-knowledge`
+- `PUT /api/v1/product-knowledge/:id`
+- `DELETE /api/v1/product-knowledge/:id`
+- `POST /api/v1/product-knowledge/search`
+- `POST /api/v1/product-knowledge/retrieve`
+
+迁移文件：`src/migrations/1711000000000-ProductKnowledgePro.ts`（PostgreSQL 专用，非 postgres 环境自动跳过）。
+
+## Unified Message Session Flow
+
+系统已完成统一消息会话主链路收口，Webhook/Conversation/Message/Translation/WebSocket 已接入统一编排。
+
+当前关键能力：
+
+- 所有渠道入站消息先归一化为 `UnifiedInboundMessage`
+- 所有客服出站消息先归一化为 `UnifiedOutboundMessage`
+- 会话归并统一由 `ConversationResolverService` 执行
+- 消息状态统一由 `UnifiedMessageFlowService.markMessageStatus()` 管理
+- 翻译触发和 websocket 可展示推送统一挂载在主链路
+
+后续可以无痛升级为异步队列版本（翻译队列、发送队列、AI队列），当前服务已预留 `queueTranslationJob()` / `queueSendJob()` 方法边界。
+
+## Translation Middleware
+
+系统当前已具备自动翻译回复中台能力，翻译逻辑统一挂载到 `UnifiedMessageFlowService` 主链路：
+
+- 入站：自动识别语言，自动翻译为中文，消息保留 `originalContent` 与 `displayContentZh`
+- 出站：客服中文输入自动翻译为用户语言，消息保留 `originalContent` 与 `displayContentUserLang`
+- 会话维度持久化语言策略：`primaryLanguage`、`lastDetectedLanguage`、`translationProvider`、`translationMode`
+- 翻译审计持久化：`translation_record` 记录每次翻译用途、状态、审核结果与耗时
+
+队列边界已预留：`FEATURE_TRANSLATION_QUEUE=false` 时走同步 fallback，下一轮可切换 BullMQ/Redis 异步化。
 
 ## 容器化部署
 

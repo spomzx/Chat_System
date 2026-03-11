@@ -1,0 +1,1 @@
+Shopify channel adapter placeholder.

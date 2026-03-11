@@ -4,7 +4,6 @@ import { Repository } from 'typeorm';
 import { Order } from '../order/order.entity';
 import { Conversation } from '../conversation/conversation.entity';
 import { Message } from '../message/message.entity';
-import { Coupon } from '../coupon/coupon.entity';
 import { Analytics } from '../analytics/analytics.entity';
 import { SystemLog } from '../logs/log.entity';
 import { User } from '../user/user.entity';
@@ -13,7 +12,6 @@ export type ExportDataset =
   | 'orders'
   | 'conversations'
   | 'messages'
-  | 'coupons'
   | 'analytics'
   | 'logs'
   | 'users';
@@ -28,8 +26,6 @@ export class DataExportService {
     private readonly conversationRepository: Repository<Conversation>,
     @InjectRepository(Message)
     private readonly messageRepository: Repository<Message>,
-    @InjectRepository(Coupon)
-    private readonly couponRepository: Repository<Coupon>,
     @InjectRepository(Analytics)
     private readonly analyticsRepository: Repository<Analytics>,
     @InjectRepository(SystemLog)
@@ -42,7 +38,6 @@ export class DataExportService {
       'orders',
       'conversations',
       'messages',
-      'coupons',
       'analytics',
       'logs',
       'users',
@@ -123,12 +118,6 @@ export class DataExportService {
     if (dataset === 'messages') {
       return this.messageRepository.find({
         order: { createdAt: 'DESC' },
-        take: limit,
-      }) as any;
-    }
-    if (dataset === 'coupons') {
-      return this.couponRepository.find({
-        order: { updatedAt: 'DESC' },
         take: limit,
       }) as any;
     }

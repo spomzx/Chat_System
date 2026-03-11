@@ -1630,59 +1630,23 @@
         if (!$(id)) console.warn(`[chat.js] Missing element id="${id}" in chat.html`);
       }
       
-      // 顶部导航选项卡切换功能
+      // 顶部导航选项卡只做当前页高亮，跨页由 nav-config.js 统一处理
       const headerTabs = document.querySelectorAll('.header-tab');
       console.log('找到的header-tab元素数量:', headerTabs.length);
       headerTabs.forEach(tab => {
         if (tab) {
           tab.addEventListener('click', () => {
-            const tabName = tab.getAttribute('data-tab');
-            console.log('点击了选项卡:', tabName);
-            if (!tabName) return;
-            
+            const page = tab.getAttribute('data-page') || '';
+
             // 更新选项卡状态
             document.querySelectorAll('.header-tab').forEach(t => {
               if (t) t.classList.remove('active');
             });
             tab.classList.add('active');
-            
-            // 切换内容区域
-            if (tabName === 'chat') {
-              // 显示聊天界面
-              const conversationSidebar = document.querySelector('.conversation-sidebar');
-              if (conversationSidebar) conversationSidebar.style.display = 'flex';
-              const chatMain = document.querySelector('.chat-main');
-              if (chatMain) chatMain.style.display = 'flex';
-              const infoSidebar = document.querySelector('.info-sidebar');
-              if (infoSidebar) infoSidebar.style.display = 'flex';
-            } else if (tabName === 'orders') {
-              // 显示订单界面
-              const conversationSidebar = document.querySelector('.conversation-sidebar');
-              if (conversationSidebar) conversationSidebar.style.display = 'none';
-              const chatMain = document.querySelector('.chat-main');
-              if (chatMain) chatMain.style.display = 'none';
-              const infoSidebar = document.querySelector('.info-sidebar');
-              if (infoSidebar) infoSidebar.style.display = 'flex';
-              // 加载订单数据
-              loadOrders();
-            } else if (tabName === 'coupons') {
-              // 显示优惠券界面
-              const conversationSidebar = document.querySelector('.conversation-sidebar');
-              if (conversationSidebar) conversationSidebar.style.display = 'none';
-              const chatMain = document.querySelector('.chat-main');
-              if (chatMain) chatMain.style.display = 'none';
-              const infoSidebar = document.querySelector('.info-sidebar');
-              if (infoSidebar) infoSidebar.style.display = 'flex';
-              // 加载优惠券数据
-              loadCoupons();
-            } else if (tabName === 'settings') {
-              // 跳转到设置页面
-              console.log('准备跳转到settings.html');
-              window.location.href = 'settings.html';
-              console.log('跳转命令已执行');
+
+            if (page && page !== 'chat.html') {
+              window.location.href = page;
             }
-            
-            console.log('切换到选项卡:', tabName);
           });
         }
       });
@@ -1749,9 +1713,17 @@
       }
 
       if (els.btnAccountSettings) {
-        els.btnAccountSettings.addEventListener('click', () => {
-          window.location.assign('settings.html#account');
-        });
+        const canShowAccountSettings =
+          !!window.NAV_CONFIG &&
+          typeof window.NAV_CONFIG.isPageVisible === 'function' &&
+          window.NAV_CONFIG.isPageVisible('settings.html');
+        if (canShowAccountSettings) {
+          els.btnAccountSettings.addEventListener('click', () => {
+            window.location.assign('settings.html#account');
+          });
+        } else {
+          els.btnAccountSettings.style.display = 'none';
+        }
       }
 
       if (els.recentOrdersSection) {

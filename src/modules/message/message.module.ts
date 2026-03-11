@@ -12,11 +12,12 @@ import { MessageTemplateModule } from './template/message.template.module';
 import { EventsModule } from '../events/events.module';
 import { ConversationModule } from '../conversation/conversation.module';
 import { EntitiesModule } from '../entities/entities.module';
-import { AgentModule } from '../agent/agent.module';
 import { LogsModule } from '../logs/logs.module';
 import { DebugModule } from '../../common/debug/debug.module';
 import { RuleEngineService } from './rule-engine.service';
 import { AiFallbackService } from './ai-fallback.service';
+import { ProductKnowledgeModule } from '../product-knowledge/product-knowledge.module';
+import { AiModule } from '../../ai/ai.module';
 
 @Module({
   imports: [
@@ -25,9 +26,10 @@ import { AiFallbackService } from './ai-fallback.service';
     MessageTemplateModule,
     EventsModule,
     ConversationModule,
-    AgentModule,
     LogsModule,
     DebugModule,
+    ProductKnowledgeModule,
+    AiModule,
   ],
   controllers: [MessageController, AutoReplyController],
   providers: [
@@ -39,6 +41,6 @@ import { AiFallbackService } from './ai-fallback.service';
     ShopifyAdapter,
     ChannelAdapterManager,
   ],
-  exports: [MessageService, AutoReplyService],
+  exports: [MessageService, AutoReplyService, ChannelAdapterManager],
 })
 export class MessageModule {}

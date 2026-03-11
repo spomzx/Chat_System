@@ -1,14 +1,12 @@
 import { Entity, Column, PrimaryColumn, CreateDateColumn } from 'typeorm';
+import { MessageStatus } from '../chat-domain/contracts/message-status.enum';
+import { TranslationStatus } from '../translation/contracts';
+
+export { MessageStatus } from '../chat-domain/contracts/message-status.enum';
 
 export enum MessageType {
   IN = 'IN',
   OUT = 'OUT',
-}
-
-export enum MessageStatus {
-  PENDING = 'pending',
-  DELIVERED = 'delivered',
-  FAILED = 'failed',
 }
 
 export enum MessageDirection {
@@ -54,6 +52,33 @@ export class Message {
 
   @Column({ type: 'varchar', nullable: true })
   language?: string;
+
+  @Column({ type: 'text', nullable: true })
+  originalContent?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  originalLanguage?: string;
+
+  @Column({ type: 'text', nullable: true })
+  displayContentZh?: string;
+
+  @Column({ type: 'text', nullable: true })
+  displayContentUserLang?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  translatedTargetLanguage?: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  translationProvider?: string;
+
+  @Column({ type: 'varchar', default: TranslationStatus.PENDING })
+  translationStatus: string;
+
+  @Column({ type: 'float', nullable: true })
+  translationConfidence?: number;
+
+  @Column({ type: 'boolean', default: false })
+  isTranslationChecked: boolean;
 
   @Column({ type: 'varchar', default: MessageStatus.PENDING })
   status: string;

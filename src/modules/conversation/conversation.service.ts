@@ -26,6 +26,15 @@ export interface ChatMessage {
   direction?: 'IN' | 'OUT' | string;
   senderRole?: 'user' | 'agent' | 'ai' | 'system' | string;
   language?: string;
+  originalContent?: string;
+  originalLanguage?: string;
+  displayContentZh?: string;
+  displayContentUserLang?: string;
+  translatedTargetLanguage?: string;
+  translationProvider?: string;
+  translationStatus?: string;
+  translationConfidence?: number;
+  isTranslationChecked?: boolean;
   errorMessage?: string;
   rawPayload?: Record<string, any>;
   sentAt?: Date;
@@ -141,6 +150,12 @@ export class ConversationService implements OnModuleInit {
 
       if (shouldPatchLanguage) {
         conversation.language = normalizedLanguage;
+        if (!conversation.primaryLanguage) {
+          conversation.primaryLanguage = normalizedLanguage;
+        }
+        if (!conversation.lastDetectedLanguage) {
+          conversation.lastDetectedLanguage = normalizedLanguage;
+        }
       }
 
       if (
@@ -180,6 +195,8 @@ export class ConversationService implements OnModuleInit {
       customerId: normalizedCustomerId || undefined,
       customerDisplayName: normalizedCustomerDisplayName || undefined,
       language: normalizedLanguage || undefined,
+      primaryLanguage: normalizedLanguage || undefined,
+      lastDetectedLanguage: normalizedLanguage || undefined,
       status: 'open',
       priority: 0,
       countrySource: normalizedCountrySource || undefined,
@@ -231,6 +248,15 @@ export class ConversationService implements OnModuleInit {
       direction: msg.direction || msg.type || undefined,
       senderRole: msg.senderRole || undefined,
       language: msg.language || undefined,
+      originalContent: msg.originalContent || msg.text || undefined,
+      originalLanguage: msg.originalLanguage || msg.language || undefined,
+      displayContentZh: msg.displayContentZh || undefined,
+      displayContentUserLang: msg.displayContentUserLang || undefined,
+      translatedTargetLanguage: msg.translatedTargetLanguage || undefined,
+      translationProvider: msg.translationProvider || undefined,
+      translationStatus: msg.translationStatus || 'pending',
+      translationConfidence: msg.translationConfidence ?? undefined,
+      isTranslationChecked: msg.isTranslationChecked ?? false,
       status: (msg.status as any) || 'delivered',
       errorMessage: msg.errorMessage || undefined,
       externalMessageId: msg.externalMessageId || undefined,
@@ -256,6 +282,10 @@ export class ConversationService implements OnModuleInit {
       conv.customerDisplayName = msg.customerDisplayName;
     }
     if (!conv.language && msg.language) conv.language = msg.language;
+    if (!conv.primaryLanguage && msg.language) conv.primaryLanguage = msg.language;
+    if (!conv.lastDetectedLanguage && msg.language) {
+      conv.lastDetectedLanguage = msg.language;
+    }
     if (msg.type === 'IN') conv.status = 'open';
     await this.conversationRepository.save(conv);
 
@@ -301,6 +331,10 @@ export class ConversationService implements OnModuleInit {
     channel?: string;
     customerId?: string;
     language?: string;
+    primaryLanguage?: string;
+    lastDetectedLanguage?: string;
+    translationProvider?: string;
+    translationMode?: string;
     countrySource?: string;
     messages: Array<{
       id: string;
@@ -332,6 +366,10 @@ export class ConversationService implements OnModuleInit {
       channel: conversation.channel,
       customerId: conversation.customerId,
       language: conversation.language,
+      primaryLanguage: conversation.primaryLanguage,
+      lastDetectedLanguage: conversation.lastDetectedLanguage,
+      translationProvider: conversation.translationProvider,
+      translationMode: conversation.translationMode,
       countrySource: conversation.countrySource,
       messages: messages.map((msg) => ({
         id: msg.id,

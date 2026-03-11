@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { RequestMethod, ValidationPipe, VersioningType } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
@@ -34,7 +34,14 @@ async function bootstrap() {
 
     // Global API prefix
     const apiPrefix = configService.get<string>('API_PREFIX', 'api');
-    app.setGlobalPrefix(apiPrefix);
+    app.setGlobalPrefix(apiPrefix, {
+      exclude: [
+        {
+          path: '/translation/translate',
+          method: RequestMethod.GET,
+        },
+      ],
+    });
 
     // API versioning configuration
     app.enableVersioning({
@@ -80,30 +87,38 @@ async function bootstrap() {
     });
 
     // ✅ 统计访问：必须写在 app 创建之后
-    const analytics = app.get(AnalyticsService);
-    const logs = app.get(LogsService);
+    const analytics = app.get(AnalyticsService, { strict: false });
+    const logs = app.get(LogsService, { strict: false });
+    const features = configService.get<{
+      analytics?: boolean;
+      logs?: boolean;
+    }>('features', {});
 
-    app.use((req: any, _res: any, next: any) => {
-      const url = (req.originalUrl || req.url || '').toString();
+    if (features.analytics && analytics) {
+      app.use((req: any, _res: any, next: any) => {
+        const url = (req.originalUrl || req.url || '').toString();
 
-      const shouldTrack =
-        url === '/' ||
-        url.endsWith('/chat.html') ||
-        url.endsWith('/chat.js') ||
-        url.endsWith('/chat.css');
+        const shouldTrack =
+          url === '/' ||
+          url.endsWith('/chat.html') ||
+          url.endsWith('/chat.js') ||
+          url.endsWith('/chat.css');
 
-      if (shouldTrack) analytics.track(req);
-      next();
-    });
-
-    app.use((req: any, res: any, next: any) => {
-      const startedAt = Date.now();
-      res.on('finish', () => {
-        const durationMs = Date.now() - startedAt;
-        logs.logHttpRequest(req, res, durationMs);
+        if (shouldTrack) analytics.track(req);
+        next();
       });
-      next();
-    });
+    }
+
+    if (features.logs && logs) {
+      app.use((req: any, res: any, next: any) => {
+        const startedAt = Date.now();
+        res.on('finish', () => {
+          const durationMs = Date.now() - startedAt;
+          logs.logHttpRequest(req, res, durationMs);
+        });
+        next();
+      });
+    }
 
     const port = configService.get<number>('PORT', 4000);
     await app.listen(port);
@@ -115,9 +130,12 @@ async function bootstrap() {
     console.log(
       `📚 API Documentation: http://localhost:${port}/${apiPrefix}/docs`,
     );
-    console.log(
-      `🗄️  Database: ${configService.get<string>('DATABASE_PATH', 'chat_system.db')}`,
-    );
+    const databaseType = configService.get<string>('DATABASE_TYPE', 'sqlite');
+    const databaseTarget =
+      databaseType === 'postgres'
+        ? `${configService.get<string>('POSTGRES_HOST', 'localhost')}:${configService.get<number>('POSTGRES_PORT', 5432)}/${configService.get<string>('POSTGRES_DATABASE', 'chat_system')}`
+        : configService.get<string>('DATABASE_PATH', 'chat_system.db');
+    console.log(`🗄️  Database (${databaseType}): ${databaseTarget}`);
     console.log(
       `🌍 Environment: ${configService.get<string>('NODE_ENV', 'development')}`,
     );

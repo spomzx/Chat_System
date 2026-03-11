@@ -66,21 +66,15 @@
     }
   </style>
 
-  <script src="config.js"></script>  <script src="global_nav_fix.js" defer></script>
+  <script src="config.js"></script>
+  <script src="nav-config.js"></script>
+  <script src="global_nav_fix.js" defer></script>
 </head>
 <body>
   <header class="global-header">
     <div class="global-left">
       <div class="global-title">客服聊天系统</div>
-      <div class="global-tabs">
-        <button class="global-tab" onclick="window.location.href='chat.html'">会话</button>
-        <button class="global-tab" onclick="window.location.href='orders.html'">订单</button>
-        <button class="global-tab active">自动回复</button>
-        <button class="global-tab" onclick="window.location.href='channel-settings.html'">渠道设置</button>
-        <button class="global-tab" onclick="window.location.href='settings.html'">设置</button>
-        <button class="global-tab" onclick="window.location.href='system-logs.html'">系统日志</button>
-        <button class="global-tab" onclick="window.location.href='user-management.html'">用户管理</button>
-      </div>
+      <div class="global-tabs" data-nav-container="global-tabs"></div>
     </div>
   </header>
 

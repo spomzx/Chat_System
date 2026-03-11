@@ -262,6 +262,16 @@ export class WebSocketGatewayService
     return { success: true, messageId: message.id };
   }
 
+  @SubscribeMessage('message')
+  handleLegacyMessage(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: Record<string, any>,
+  ) {
+    this.logger.log(`Legacy message broadcast from socket ${client.id}`);
+    this.server.emit('message', data);
+    return { success: true };
+  }
+
   @SubscribeMessage('typing')
   handleTyping(
     @ConnectedSocket() client: Socket,
