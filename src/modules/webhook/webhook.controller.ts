@@ -49,16 +49,38 @@ export class WebhookController {
 
   @Post('/webhook/tiktok')
   async tiktok(@Req() req: Request, @Body() body: TikTokWebhookPayload) {
+    return this.handleTikTokInbound(req, body);
+  }
+
+  @Post('/webhook/tiktok/message')
+  async tiktokMessage(@Req() req: Request, @Body() body: TikTokWebhookPayload) {
+    return this.handleTikTokInbound(req, body);
+  }
+
+  @Post('/tiktok')
+  async tiktokAlias(@Req() req: Request, @Body() body: TikTokWebhookPayload) {
+    return this.handleTikTokInbound(req, body);
+  }
+
+  @Post('/tiktok/message')
+  async tiktokMessageAlias(@Req() req: Request, @Body() body: TikTokWebhookPayload) {
+    return this.handleTikTokInbound(req, body);
+  }
+
+  private async handleTikTokInbound(
+    req: Request,
+    body: TikTokWebhookPayload,
+  ) {
     this.assertTikTokConfig();
     this.verifyTikTokWebhookRequest(req, body);
-    const unifiedInbound = this.tiktokWebhookAdapter.toUnifiedInboundMessage(body);
+    const unifiedInbound = await this.tiktokWebhookAdapter.toUnifiedInboundMessage(body);
 
     this.debugService.log({
       stage: 'webhook_received',
       conversationId: unifiedInbound.externalConversationId,
       messageId: unifiedInbound.externalMessageId,
       input: {
-        channel: 'TIKTOK_SHOP',
+        channel: 'tiktok',
         storeId: unifiedInbound.channelAccountId,
       },
       decision: { verified: true },
@@ -242,13 +264,13 @@ export class WebhookController {
         body?.conversationId || body?.conversation_id || `test_conv_${Date.now()}`,
       messageId: body?.messageId || body?.message_id || `test_msg_${Date.now()}`,
     };
-    const unifiedInbound = this.tiktokWebhookAdapter.toUnifiedInboundMessage(testBody);
+    const unifiedInbound = await this.tiktokWebhookAdapter.toUnifiedInboundMessage(testBody);
     this.debugService.log({
       stage: 'webhook_received',
       conversationId: unifiedInbound.externalConversationId,
       messageId: unifiedInbound.externalMessageId,
       input: {
-        channel: 'TIKTOK_SHOP',
+        channel: 'tiktok',
         storeId: unifiedInbound.channelAccountId,
         test: true,
       },

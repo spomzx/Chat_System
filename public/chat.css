@@ -198,6 +198,28 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
   gap: 8px;
 }
 
+.conversation-search {
+  padding: 8px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  transition: all 0.2s ease;
+  background-color: #f8fafc;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  background-color: white;
+}
+
 .conversation-filter {
   display: flex;
   padding: 8px 16px;
@@ -243,6 +265,7 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
   cursor: pointer;
   background-color: white;
   transition: all 0.2s ease;
+  position: relative;
 }
 
 .conv-item:hover {
@@ -264,38 +287,66 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
   margin-bottom: 8px;
 }
 
+.conv-title-row {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+}
+
 .conv-title {
   font-weight: 600;
   font-size: 14px;
   color: #1e293b;
   flex: 1;
-  margin-right: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.conv-sub {
+.conv-channel {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.conv-channel.tiktok {
+  background-color: #000000;
+  color: white;
+}
+
+.conv-channel.shopify {
+  background-color: #7ab55c;
+  color: white;
+}
+
+.conv-channel.shopee {
+  background-color: #ee4d2d;
+  color: white;
+}
+
+.conv-channel.unknown {
+  background-color: #94a3b8;
+  color: white;
+}
+
+.conv-language {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background-color: #f1f5f9;
   color: #64748b;
-  font-size: 12px;
-  line-height: 1.4;
+  margin-left: 4px;
+}
+
+.conv-meta {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-
-.conv-last-message {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-right: 10px;
-}
-
-.conv-time {
-  font-size: 11px;
-  color: #94a3b8;
-  white-space: nowrap;
+  gap: 8px;
 }
 
 .badge {
@@ -310,16 +361,40 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
   align-items: center;
   justify-content: center;
   padding: 0 6px;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
 }
 
 .claimed {
   font-size: 11px;
   color: #10b981;
   font-weight: 500;
-  margin-left: 8px;
   background-color: #d1fae5;
   padding: 2px 6px;
   border-radius: 999px;
+}
+
+.conv-sub {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.conv-last-message {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 10px;
+}
+
+.conv-time {
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
 }
 
 /* 中间聊天区域 */
@@ -415,13 +490,14 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
 
 .msg {
   max-width: 70%;
-  padding: 14px 18px;
+  padding: 16px 20px;
   border-radius: 18px;
   position: relative;
   word-wrap: break-word;
   animation: fadeIn 0.3s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 0.2s ease;
+  margin-bottom: 12px;
 }
 
 @keyframes fadeIn {
@@ -431,7 +507,7 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
 
 .msg:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .msg.in {
@@ -450,19 +526,93 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
   margin-left: auto;
 }
 
-.msg-meta {
-  font-size: 11px;
-  margin-top: 6px;
-  opacity: 0.7;
+.msg-header {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.msg.in .msg-header {
+  color: #64748b;
+}
+
+.msg.out .msg-header {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.msg-language {
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.msg.in .msg-language {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.msg.out .msg-language {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.msg-translation-provider {
+  font-size: 10px;
+  opacity: 0.7;
 }
 
 .msg-text {
   font-size: 15px;
   line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.msg-translation {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  position: relative;
+}
+
+.msg.in .msg-translation {
+  color: #64748b;
+  border-top-color: #e2e8f0;
+}
+
+.msg.out .msg-translation {
+  color: rgba(255, 255, 255, 0.8);
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+.msg-translation-label {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  background: white;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.msg.out .msg-translation-label {
+  background: #3b82f6;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.msg-meta {
+  font-size: 11px;
+  margin-top: 8px;
+  opacity: 0.7;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
 }
 
 .msg.out .msg-meta {
@@ -476,30 +626,30 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
 .msg-status {
   font-size: 10px;
   opacity: 0.7;
-  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
 }
 
 .msg.out .msg-status {
   color: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .msg.in .msg-status {
   color: #64748b;
+  background-color: #f1f5f9;
 }
 
-/* 翻译文本样式 */
-.msg-translation {
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid #e2e8f0;
-  font-style: italic;
+.msg-status.sending {
+  color: #f59e0b;
 }
 
-.msg.out .msg-translation {
-  color: rgba(255, 255, 255, 0.8);
-  border-top-color: rgba(255, 255, 255, 0.2);
+.msg-status.sent {
+  color: #10b981;
+}
+
+.msg-status.failed {
+  color: #ef4444;
 }
 
 /* 输入区域 */
@@ -683,8 +833,35 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
   margin: 0;
 }
 
-.customer-info {
-  padding: 16px 20px;
+.info-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.info-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s ease;
+}
+
+.info-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transform: translateY(-1px);
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 12px 0;
+  padding-bottom: 8px;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -703,11 +880,15 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ro
 .info-item label {
   font-weight: 500;
   color: #64748b;
+  flex: 0 0 80px;
 }
 
 .info-item span {
   color: #1e293b;
   font-weight: 400;
+  flex: 1;
+  text-align: right;
+  word-break: break-all;
 }
 
 .info-section {

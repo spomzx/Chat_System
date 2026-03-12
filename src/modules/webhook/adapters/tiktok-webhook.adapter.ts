@@ -1,49 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import { UnifiedInboundMessage } from '../../chat-domain/contracts';
 import { TikTokWebhookPayload } from '../dto/tiktok-webhook.dto';
+import { ChannelAccountService } from '../../channel/channel-account.service';
+import { TikTokWebhookChannelAdapter } from '../../../channels/adapters/tiktok';
 
 @Injectable()
 export class TikTokWebhookAdapter {
-  toUnifiedInboundMessage(payload: TikTokWebhookPayload): UnifiedInboundMessage {
-    const timestamp = Date.now();
-    const externalConversationId = String(
-      payload?.conversation_id || payload?.conversationId || `tt_conv_${timestamp}`,
-    ).trim();
-    const externalMessageId = String(
-      payload?.message_id || payload?.messageId || `tt_msg_${timestamp}`,
-    ).trim();
+  private readonly channelAdapter = new TikTokWebhookChannelAdapter();
 
-    return {
-      channelType: 'TIKTOK_SHOP',
-      channelAccountId: String(
-        payload?.store_id || payload?.storeId || 'unknown_store',
+  constructor(private readonly channelAccountService: ChannelAccountService) {}
+
+  async toUnifiedInboundMessage(
+    payload: TikTokWebhookPayload,
+  ): Promise<UnifiedInboundMessage> {
+    const channelAccount = await this.channelAccountService.resolveTikTokChannelAccount({
+      externalAccountId: String(
+        payload?.store_id || payload?.storeId || payload?.shop_id || payload?.shopId || '',
       ).trim(),
-      externalConversationId,
-      externalMessageId,
-      externalCustomerId: String(
-        payload?.customer_id || payload?.customerId || 'unknown_customer',
+      shopId: String(payload?.shop_id || payload?.shopId || '').trim() || undefined,
+      accountName: String(
+        payload?.shop_name ||
+          payload?.store_name ||
+          payload?.storeName ||
+          payload?.shopName ||
+          'TikTok Channel',
       ).trim(),
-      senderId: String(
-        payload?.customer_id || payload?.customerId || 'unknown_customer',
-      ).trim(),
-      senderName: String(
-        payload?.customer_display_name ||
-          payload?.customerDisplayName ||
-          payload?.customer_name ||
-          payload?.customerName ||
-          'Unknown Customer',
-      ).trim(),
-      senderType: 'customer',
-      contentType: 'text',
-      content: String(payload?.content?.text || payload?.text || '').trim(),
-      timestamp: new Date(timestamp),
-      rawPayload: payload,
-      detectedLanguage: String(
-        payload?.content?.language || payload?.language || '',
-      ).trim() || undefined,
-      metadata: {
-        source: 'tiktok_webhook',
-      },
-    };
+    });
+
+    return this.channelAdapter.toUnifiedInboundMessage(payload, channelAccount.id);
   }
 }

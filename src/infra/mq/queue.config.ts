@@ -73,4 +73,8 @@ export class QueueConfigService {
   isMessageSendQueueEnabled(): boolean {
     return this.configService.get<boolean>('FEATURE_SEND_QUEUE') ?? false;
   }
+
+  isLocalQueueMode(): boolean {
+    return this.configService.get<boolean>('QUEUE_LOCAL_MODE') ?? false;
+  }
 }

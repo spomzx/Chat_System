@@ -181,6 +181,67 @@ Queue-ready boundaries are explicitly reserved in unified flow service:
 - `queueTranslationJob()`
 - `queueSendJob()`
 
+## TikTok Channel Integration (v1.3)
+
+TikTok is integrated as the first real channel on top of the existing mainline, without introducing a new architecture branch.
+
+### Channel Layer
+
+- `src/channels/adapters/tiktok/tiktok-webhook.adapter.ts`
+- `src/channels/adapters/tiktok/tiktok-message-sender.ts`
+- `src/channels/adapters/tiktok/tiktok.service.ts`
+- `src/channels/adapters/tiktok/tiktok.types.ts`
+
+Responsibilities:
+
+- inbound payload normalization
+- outbound API request mapping
+- channel-level config resolution
+
+### Runtime Integration Points
+
+- Inbound webhook entry: `WebhookController`
+	- `/api/v1/webhook/tiktok/message`
+	- compatibility route remains for historical path
+- Inbound adapter: `modules/webhook/adapters/tiktok-webhook.adapter.ts`
+- Outbound adapter: `modules/message/tiktok.adapter.ts`
+- Queue worker: `modules/webhook/workers/message-send.worker.ts`
+
+### Channel Account Model
+
+`channel_account` table stores channel identity and token metadata for TikTok routing:
+
+- `id`
+- `channelType`
+- `accountName`
+- `externalAccountId`
+- `shopId`
+- `status`
+- `accessToken`
+- `tokenMetadataJson`
+- `metadataJson`
+- timestamps
+
+Conversation/message use `channelAccountId` (mapped to existing `storeId`) for consistent routing.
+
+### Inbound Idempotency
+
+For repeated webhook deliveries, inbound flow deduplicates by:
+
+- `externalMessageId`
+- `channelType`
+- `channelAccountId`
+
+Duplicate deliveries return idempotent success and skip reprocessing.
+
+### Translation + Queue + WebSocket Coupling
+
+TikTok follows the same invariant as all channels:
+
+- inbound must pass through translation middleware before display-ready
+- outbound must pass through translation and send queue before channel send
+- status changes are emitted via websocket (`message_status_changed`, display-ready events)
+
 ## Translation Middleware
 
 Translation has been promoted to a first-class middleware inside unified message flow.

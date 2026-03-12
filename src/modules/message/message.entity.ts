@@ -83,6 +83,9 @@ export class Message {
   @Column({ type: 'varchar', default: MessageStatus.PENDING })
   status: string;
 
+  @Column({ type: 'boolean', nullable: true })
+  isSentSuccess?: boolean;
+
   @Column({ type: 'varchar', nullable: true })
   errorMessage?: string;
 
@@ -91,6 +94,9 @@ export class Message {
 
   @Column({ type: 'datetime', nullable: true })
   sentAt?: Date;
+
+  @Column({ type: 'datetime', nullable: true })
+  sendLockUntil?: Date | null;
 
   @Column({ type: 'datetime', nullable: true })
   receivedAt?: Date;

@@ -16,6 +16,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
   private queues: Map<string, Queue> = new Map();
   private workers: Map<string, Worker[]> = new Map();
+  private localProcessors: Map<string, (job: any) => Promise<any>> = new Map();
   private redisConnection: ConnectionOptions;
 
   constructor(private readonly queueConfigService: QueueConfigService) {
@@ -24,6 +25,11 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     try {
+      if (this.queueConfigService.isLocalQueueMode()) {
+        this.logger.warn('Queue service is running in local in-memory mode');
+        return;
+      }
+
       // 初始化翻译队列
       if (this.queueConfigService.isTranslationQueueEnabled()) {
         this.createQueue(
@@ -100,6 +106,24 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     data: T,
     options?: any,
   ): Promise<void> {
+    if (this.queueConfigService.isLocalQueueMode()) {
+      const processor = this.localProcessors.get(queueName);
+      if (!processor) {
+        throw new Error(`Local processor for queue '${queueName}' not found`);
+      }
+      const localJob = {
+        id: `local_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+        name: jobName,
+        data,
+        opts: options,
+      };
+      this.logger.debug(
+        `Local queue job '${jobName}' added to queue '${queueName}' (id: ${localJob.id})`,
+      );
+      await processor(localJob);
+      return;
+    }
+
     const queue = this.getQueue(queueName);
     if (!queue) {
       throw new Error(`Queue '${queueName}' not found`);
@@ -125,6 +149,22 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     processor: (job: any) => Promise<T>,
     concurrency: number = 1,
   ): Worker {
+    if (this.queueConfigService.isLocalQueueMode()) {
+      this.localProcessors.set(queueName, processor as any);
+      this.logger.debug(
+        `Local worker registered for queue '${queueName}' with concurrency ${concurrency}`,
+      );
+
+      const localWorker = {
+        close: async () => {
+          this.localProcessors.delete(queueName);
+        },
+        on: () => localWorker,
+      } as unknown as Worker;
+
+      return localWorker;
+    }
+
     const worker = new Worker(queueName, processor, {
       connection: this.redisConnection,
       concurrency,
@@ -155,6 +195,17 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
    * 获取队列统计信息
    */
   async getQueueStats(queueName: string): Promise<any> {
+    if (this.queueConfigService.isLocalQueueMode()) {
+      return {
+        waiting: 0,
+        active: 0,
+        completed: 0,
+        failed: 0,
+        delayed: 0,
+        mode: 'local',
+      };
+    }
+
     const queue = this.getQueue(queueName);
     if (!queue) {
       return null;
@@ -173,6 +224,13 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
    * 关闭所有队列和 worker
    */
   async closeAll(): Promise<void> {
+    if (this.queueConfigService.isLocalQueueMode()) {
+      this.localProcessors.clear();
+      this.workers.clear();
+      this.queues.clear();
+      return;
+    }
+
     // 关闭所有 worker
     for (const [queueName, workerList] of this.workers.entries()) {
       for (const worker of workerList) {

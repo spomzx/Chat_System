@@ -47,10 +47,44 @@ export class UnifiedMessageFlowService {
   }> {
     this.assertInboundInput(input);
 
-    const resolved = await this.resolver.resolveConversation(input);
-    const conversation = resolved.conversation;
     const messageId =
       String(input.externalMessageId || '').trim() || this.generateMessageId('in');
+
+    if (String(input.externalMessageId || '').trim()) {
+      const duplicate = await this.messageRepository.findOne({
+        where: {
+          externalMessageId: String(input.externalMessageId || '').trim(),
+          channel: String(input.channelType || '').trim(),
+          storeId: String(input.channelAccountId || '').trim(),
+        },
+      });
+
+      if (duplicate) {
+        this.debugService.log({
+          stage: 'unified_inbound_idempotent_hit',
+          conversationId: duplicate.conversationId,
+          messageId: duplicate.id,
+          input: {
+            externalMessageId: input.externalMessageId,
+            channelType: input.channelType,
+            channelAccountId: input.channelAccountId,
+          },
+          decision: { skipped: true },
+          output: { status: duplicate.status },
+        });
+
+        return {
+          conversationId: duplicate.conversationId,
+          messageId: duplicate.id,
+          isNewConversation: false,
+          resolutionStrategy: 'idempotent_skip',
+          status: (duplicate.status as MessageStatus) || MessageStatus.DISPLAY_READY,
+        };
+      }
+    }
+
+    const resolved = await this.resolver.resolveConversation(input);
+    const conversation = resolved.conversation;
 
     await this.conversationService.appendMessage(
       conversation.id,
@@ -118,6 +152,31 @@ export class UnifiedMessageFlowService {
         status: MessageStatus.DISPLAY_READY,
       },
     );
+    this.websocketGatewayService.sendToConversation(
+      conversation.id,
+      'message_display_ready',
+      {
+        conversationId: conversation.id,
+        messageId,
+        direction: 'IN',
+        status: MessageStatus.DISPLAY_READY,
+      },
+    );
+    this.websocketGatewayService.broadcastToAgents(
+      'conversation_message_display_ready',
+      {
+        conversationId: conversation.id,
+        messageId,
+        direction: 'IN',
+        status: MessageStatus.DISPLAY_READY,
+      },
+    );
+    this.websocketGatewayService.broadcastToAgents('message_display_ready', {
+      conversationId: conversation.id,
+      messageId,
+      direction: 'IN',
+      status: MessageStatus.DISPLAY_READY,
+    });
 
     this.debugService.log({
       stage: 'unified_inbound_processed',
@@ -156,7 +215,13 @@ export class UnifiedMessageFlowService {
     messageId: string;
     outbound: UnifiedOutboundMessage;
     status: MessageStatus;
-    sendResult: { ok: boolean; externalMessageId?: string; error?: unknown };
+    sendResult: {
+      ok: boolean;
+      queued?: boolean;
+      externalMessageId?: string;
+      error?: unknown;
+      errorMessage?: string;
+    };
   }> {
     const conversationId = String(input.conversationId || '').trim();
     const agentId = String(input.agentId || '').trim();
@@ -184,7 +249,7 @@ export class UnifiedMessageFlowService {
         text: originalContent,
         ts: Date.now(),
         createdAt: new Date().toISOString(),
-        channel: String(conversation?.channel || 'TIKTOK_SHOP').trim(),
+        channel: String(conversation?.channel || 'tiktok').trim(),
         storeId: String(conversation?.storeId || '').trim() || undefined,
         customerId: String(conversation?.customerId || '').trim() || undefined,
         language: 'zh-CN',
@@ -212,7 +277,7 @@ export class UnifiedMessageFlowService {
     });
 
     const outbound: UnifiedOutboundMessage = {
-      channelType: String(conversation?.channel || 'TIKTOK_SHOP').trim(),
+      channelType: String(conversation?.channel || 'tiktok').trim(),
       channelAccountId: String(conversation?.storeId || '').trim(),
       conversationId,
       customerId: String(conversation?.customerId || '').trim(),
@@ -228,6 +293,11 @@ export class UnifiedMessageFlowService {
     };
 
     const sendResult = await this.queueSendJob(outbound, messageId);
+    const outboundStatus = sendResult.queued
+      ? MessageStatus.SENDING
+      : sendResult.ok
+        ? MessageStatus.SENT
+        : MessageStatus.FAILED;
 
     this.websocketGatewayService.sendToConversation(
       conversationId,
@@ -236,14 +306,39 @@ export class UnifiedMessageFlowService {
         conversationId,
         messageId,
         direction: 'OUT',
-        status: sendResult.ok ? MessageStatus.SENT : MessageStatus.FAILED,
+        status: outboundStatus,
       },
     );
+    this.websocketGatewayService.sendToConversation(
+      conversationId,
+      'message_display_ready',
+      {
+        conversationId,
+        messageId,
+        direction: 'OUT',
+        status: outboundStatus,
+      },
+    );
+    this.websocketGatewayService.broadcastToAgents(
+      'conversation_message_display_ready',
+      {
+        conversationId,
+        messageId,
+        direction: 'OUT',
+        status: outboundStatus,
+      },
+    );
+    this.websocketGatewayService.broadcastToAgents('message_display_ready', {
+      conversationId,
+      messageId,
+      direction: 'OUT',
+      status: outboundStatus,
+    });
 
     return {
       messageId,
       outbound,
-      status: sendResult.ok ? MessageStatus.SENT : MessageStatus.FAILED,
+      status: outboundStatus,
       sendResult,
     };
   }
@@ -275,8 +370,37 @@ export class UnifiedMessageFlowService {
     ];
 
     message.status = status;
+    if (status === MessageStatus.SENT) {
+      message.sentAt = new Date();
+      message.isSentSuccess = true;
+      message.errorMessage = undefined;
+    }
+    if (status === MessageStatus.FAILED) {
+      message.isSentSuccess = false;
+      if (extra?.sendError) {
+        message.errorMessage = String(extra.sendError);
+      }
+    }
     message.rawPayload = rawPayload;
     await this.messageRepository.save(message);
+
+    const statusEvent = {
+      conversationId: message.conversationId,
+      messageId: message.id,
+      direction:
+        String(message.direction || message.type || '').trim() || undefined,
+      status,
+    };
+
+    this.websocketGatewayService.sendToConversation(
+      message.conversationId,
+      'message_status_changed',
+      statusEvent,
+    );
+    this.websocketGatewayService.broadcastToAgents(
+      'message_status_changed',
+      statusEvent,
+    );
   }
 
   async queueTranslationJob(input: {
@@ -408,7 +532,13 @@ export class UnifiedMessageFlowService {
   async queueSendJob(
     outbound: UnifiedOutboundMessage,
     messageId: string,
-  ): Promise<{ ok: boolean; externalMessageId?: string; error?: unknown }> {
+  ): Promise<{
+    ok: boolean;
+    queued?: boolean;
+    externalMessageId?: string;
+    error?: unknown;
+    errorMessage?: string;
+  }> {
     await this.markMessageStatus(messageId, MessageStatus.QUEUED_TO_SEND);
     await this.markMessageStatus(messageId, MessageStatus.SENDING);
 
@@ -422,13 +552,9 @@ export class UnifiedMessageFlowService {
           jobType: MESSAGE_SEND_JOB_TYPES.SEND_OUTBOUND,
           data: {
             messageId,
-            conversationId: outbound.conversationId,
-            channelType: outbound.channelType,
-            targetId: outbound.channelAccountId,
-            content: outbound.translatedContent,
-            customerId: outbound.customerId,
-            replyToMessageId: outbound.replyToMessageId,
-            metadata: outbound.metadata,
+            sendIdempotencyKey: `${messageId}:${outbound.channelType}:${outbound.channelAccountId}`,
+            outboundMessage: outbound,
+            requestedAt: new Date().toISOString(),
           },
         });
 
@@ -437,7 +563,7 @@ export class UnifiedMessageFlowService {
         );
 
         // 返回成功标识（实际发送由 worker 执行）
-        return { ok: true };
+        return { ok: true, queued: true };
       } catch (error) {
         this.logger.error(
           `Failed to queue message send job for message ${messageId}`,
@@ -458,7 +584,13 @@ export class UnifiedMessageFlowService {
   private async executeSendSync(
     outbound: UnifiedOutboundMessage,
     messageId: string,
-  ): Promise<{ ok: boolean; externalMessageId?: string; error?: unknown }> {
+  ): Promise<{
+    ok: boolean;
+    queued?: boolean;
+    externalMessageId?: string;
+    error?: unknown;
+    errorMessage?: string;
+  }> {
     try {
       const adapter = this.channelAdapterManager.getAdapter(outbound.channelType);
       if (!adapter) {
@@ -468,15 +600,21 @@ export class UnifiedMessageFlowService {
         return {
           ok: false,
           error: `adapter_not_found:${outbound.channelType}`,
+          errorMessage: `adapter_not_found:${outbound.channelType}`,
         };
       }
 
       const sendResult = await adapter.sendMessage({
+        messageId,
         storeId: outbound.channelAccountId,
         conversationId: outbound.conversationId,
         text: outbound.translatedContent,
         customerId: outbound.customerId,
         externalMessageId: outbound.replyToMessageId,
+        targetLanguage: outbound.targetLanguage,
+        originalContent: outbound.originalContent,
+        translatedContent: outbound.translatedContent,
+        translationProvider: outbound.translationProvider,
         metadata: outbound.metadata,
       });
 
@@ -487,6 +625,8 @@ export class UnifiedMessageFlowService {
         return {
           ok: false,
           error: sendResult.error || 'send_failed',
+          errorMessage:
+            sendResult.errorMessage || String(sendResult.error || 'send_failed'),
         };
       }
 
@@ -503,7 +643,7 @@ export class UnifiedMessageFlowService {
       await this.markMessageStatus(messageId, MessageStatus.FAILED, {
         sendError: String(error),
       });
-      return { ok: false, error: String(error) };
+      return { ok: false, error: String(error), errorMessage: String(error) };
     }
   }
 

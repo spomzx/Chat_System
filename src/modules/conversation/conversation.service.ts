@@ -202,6 +202,7 @@ export class ConversationService implements OnModuleInit {
       countrySource: normalizedCountrySource || undefined,
       claimedBy: null,
       unreadCount: 0,
+      lastReadMessageId: null,
     });
     const saved = await this.conversationRepository.save(conversation);
     this.debugService.log({
@@ -408,9 +409,13 @@ export class ConversationService implements OnModuleInit {
    */
   async markRead(
     conversationId: string,
+    lastReadMessageId?: string,
   ): Promise<{ ok: true; conversationId: string }> {
     const conv = await this.ensureConversation(conversationId);
     conv.unreadCount = 0;
+    if (lastReadMessageId) {
+      conv.lastReadMessageId = lastReadMessageId;
+    }
     await this.conversationRepository.save(conv);
     return { ok: true, conversationId };
   }

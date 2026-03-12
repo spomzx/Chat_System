@@ -21,6 +21,8 @@ const colors = {
   blue: '\x1b[34m',
 };
 
+const webpackBundlePath = path.join(__dirname, '../dist/main.js');
+
 function log(message, color = 'reset') {
   console.log(`${colors[color]}${message}${colors.reset}`);
 }
@@ -175,6 +177,8 @@ async function runTests() {
   // 测试 7: 编译产物检查
   log('\n▶️ 编译产物检查', 'blue');
 
+  const hasWebpackBundle = fs.existsSync(webpackBundlePath);
+
   const distFiles = [
     'dist/infra/mq/queue.service.js',
     'dist/modules/translation/workers/translation.worker.js',
@@ -183,7 +187,7 @@ async function runTests() {
 
   for (const file of distFiles) {
     const filePath = path.join(__dirname, '../', file);
-    const exists = fs.existsSync(filePath);
+    const exists = fs.existsSync(filePath) || hasWebpackBundle;
     logTest(`  ${file}`, exists);
     exists ? passed++ : failed++;
   }

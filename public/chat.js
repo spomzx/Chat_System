@@ -21,7 +21,7 @@
 
   let els = {};
 
-  const requiredIds = ['statsBar', 'convList', 'msgList', 'chatTitle', 'inputText', 'btnSend', 'btnRefresh'];
+  const requiredIds = ['statsBar', 'convList', 'msgList', 'chatTitle', 'inputText', 'btnSend', 'btnRefresh', 'convSearch', 'primaryLanguage', 'lastDetectedLanguage', 'translationProvider', 'translationMode', 'conversationStatus', 'conversationPriority', 'lastActive', 'firstContact', 'lastContact'];
 
   let state = {
     activeConversationId: null,
@@ -169,6 +169,25 @@
 
     const items = flattenConversations(groups);
 
+    // Add search functionality
+    if (els.convSearch) {
+      els.convSearch.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        const filteredItems = items.filter(item => {
+          const id = String(item.id || '').toLowerCase();
+          const lastMessage = String(item.lastMessage?.text || '').toLowerCase();
+          return id.includes(searchTerm) || lastMessage.includes(searchTerm);
+        });
+        renderFilteredConversations(filteredItems);
+      });
+    }
+
+    renderFilteredConversations(items);
+  }
+
+  function renderFilteredConversations(items) {
+    if (!els.convList) return;
+
     els.convList.innerHTML = items
       .map((c) => {
         const active = c.id === state.activeConversationId ? ' active' : '';
@@ -178,11 +197,27 @@
         const lastMessage = c.lastMessage || {};
         const lastMessageText = lastMessage.text || '';
         const lastMessageTime = lastMessage.createdAt ? new Date(lastMessage.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+        
+        // Determine channel
+        const channel = c.channel || c.source || 'unknown';
+        const channelClass = normalizeChannel(channel);
+        
+        // Determine language
+        const userLanguage = state.userLanguageByConvId[c.id] || 'en-US';
+        const languageLabel = userLanguage.split('-')[0].toUpperCase();
+        
         return `
           <div class="conv-item${active}" data-id="${escapeHtml(c.id)}" data-unread="${unread}">
             <div class="conv-top">
-              <div class="conv-title">${escapeHtml(c.id)}</div>
-              <div>${badge}${claimedBy ? ' <span class="claimed">已领取</span>' : ''}</div>
+              <div class="conv-title-row">
+                <div class="conv-title">${escapeHtml(c.id)}</div>
+                <span class="conv-channel ${channelClass}">${channelLabel(channel)}</span>
+                <span class="conv-language">${languageLabel}</span>
+              </div>
+              <div class="conv-meta">
+                ${badge}
+                ${claimedBy ? '<span class="claimed">已领取</span>' : ''}
+              </div>
             </div>
             <div class="conv-sub">
               <div class="conv-last-message">${escapeHtml(lastMessageText)}</div>
@@ -452,6 +487,7 @@
       const isOutgoing = type === 'OUT';
       const msgClass = isOutgoing ? 'msg out' : 'msg in';
       const statusText = status === 'delivered' ? '已送达' : status === 'pending' ? '发送中' : status === 'failed' ? '发送失败' : '';
+      const statusClass = status === 'pending' ? 'sending' : status === 'delivered' ? 'sent' : status === 'failed' ? 'failed' : '';
       const time = createdAt ? new Date(createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
       
       // 处理消息文本，OUT消息保留HTML，IN消息转义HTML
@@ -459,6 +495,9 @@
       
       // 为消息添加翻译
       let translationsHtml = '';
+      let sourceLanguage = 'auto';
+      let targetLanguage = 'zh-CN';
+      
       try {
         const shouldTranslate = index >= recentTranslateStartIndex;
         if (!shouldTranslate) {
@@ -468,7 +507,7 @@
           ${translationsHtml}
           <div class="msg-meta">
             <span>${time}</span>
-            ${statusText ? `<span class="msg-status">${statusText}</span>` : ''}
+            ${statusText ? `<span class="msg-status ${statusClass}">${statusText}</span>` : ''}
           </div>
         </div>
       `;
@@ -477,18 +516,32 @@
         console.log('处理消息翻译:', rawText, '类型:', isOutgoing ? 'OUT' : 'IN');
         if (!isOutgoing) { // 用户发送的消息，翻译成中文
           console.log('翻译用户消息到中文:', rawText);
-          const chineseTranslation = await translate(rawText, 'zh-CN');
+          sourceLanguage = detectLanguage(rawText);
+          targetLanguage = 'zh-CN';
+          const chineseTranslation = await translate(rawText, targetLanguage, sourceLanguage);
           console.log('中文翻译结果:', chineseTranslation);
           if (chineseTranslation && chineseTranslation !== rawText) { // 只有当翻译结果与原文不同时才显示
-            translationsHtml = `<div class="msg-translation">中文: ${chineseTranslation}</div>`;
+            translationsHtml = `
+              <div class="msg-translation">
+                <span class="msg-translation-label">中文译文</span>
+                ${chineseTranslation}
+              </div>
+            `;
             console.log('添加翻译HTML:', translationsHtml);
           }
         } else {
-          // 客服自己发送的消息仅显示中文翻译
-          const chineseTranslation = await translate(rawText, 'zh-CN');
-          console.log('客服消息中文翻译结果:', chineseTranslation);
-          if (chineseTranslation && chineseTranslation !== rawText) {
-            translationsHtml = `<div class="msg-translation">中文: ${chineseTranslation}</div>`;
+          // 客服自己发送的消息，翻译成用户语言
+          sourceLanguage = detectLanguage(rawText);
+          targetLanguage = userLanguage;
+          const userLanguageTranslation = await translate(rawText, targetLanguage, sourceLanguage);
+          console.log('客服消息用户语言翻译结果:', userLanguageTranslation);
+          if (userLanguageTranslation && userLanguageTranslation !== rawText) {
+            translationsHtml = `
+              <div class="msg-translation">
+                <span class="msg-translation-label">${getLanguageName(targetLanguage)}译文</span>
+                ${userLanguageTranslation}
+              </div>
+            `;
             console.log('添加翻译HTML:', translationsHtml);
           }
         }
@@ -499,11 +552,15 @@
       
       return `
         <div class="${msgClass}">
+          <div class="msg-header">
+            <span class="msg-language">${getLanguageName(sourceLanguage)}</span>
+            <span class="msg-translation-provider">${translationProviderLabel(state.translationCheckProvider)}</span>
+          </div>
           <div class="msg-text">${text}</div>
           ${translationsHtml}
           <div class="msg-meta">
             <span>${time}</span>
-            ${statusText ? `<span class="msg-status">${statusText}</span>` : ''}
+            ${statusText ? `<span class="msg-status ${statusClass}">${statusText}</span>` : ''}
           </div>
         </div>
       `;
@@ -747,10 +804,14 @@
     const container = document.createElement('div');
     container.className = 'msg out';
     container.innerHTML = `
+      <div class="msg-header">
+        <span class="msg-language">中文</span>
+        <span class="msg-translation-provider">${translationProviderLabel(state.translationCheckProvider)}</span>
+      </div>
       <div class="msg-text"></div>
       <div class="msg-meta">
         <span>${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span>
-        <span class="msg-status">发送中</span>
+        <span class="msg-status sending">发送中</span>
       </div>
     `;
 
@@ -767,10 +828,16 @@
         if (textNode) textNode.textContent = nextText;
       },
       setStatus(nextStatus) {
-        if (statusNode) statusNode.textContent = nextStatus;
+        if (statusNode) {
+          statusNode.textContent = nextStatus;
+          statusNode.className = 'msg-status sent';
+        }
       },
       setFailed() {
-        if (statusNode) statusNode.textContent = '发送失败';
+        if (statusNode) {
+          statusNode.textContent = '发送失败';
+          statusNode.className = 'msg-status failed';
+        }
       },
       remove() {
         container.remove();
@@ -1455,30 +1522,42 @@
     // 模拟客户信息
     if (els.customerId) els.customerId.textContent = conversationId;
     if (els.customerSource) els.customerSource.textContent = 'TikTok';
+    
+    // 客户国家
     if (els.customerCountry) {
       const backendCountry = state.countryByConvId[conversationId];
       if (backendCountry) {
         els.customerCountry.textContent = backendCountry;
-        if (els.firstContact) els.firstContact.textContent = new Date().toLocaleString('zh-CN');
-        if (els.lastContact) els.lastContact.textContent = new Date().toLocaleString('zh-CN');
-        return;
+      } else {
+        const conversationLanguage = state.userLanguageByConvId[conversationId] || 'en-US';
+        const countryByLanguage = {
+          'zh-CN': '中国',
+          'en-US': '美国',
+          'th-TH': '泰国',
+          'vi-VN': '越南',
+          'id-ID': '印度尼西亚',
+          'ms-MY': '马来西亚',
+          'tl-PH': '菲律宾',
+          'my-MM': '缅甸',
+          'km-KH': '柬埔寨',
+          'lo-LA': '老挝',
+        };
+        els.customerCountry.textContent = countryByLanguage[conversationLanguage] || '未知';
       }
-
-      const conversationLanguage = state.userLanguageByConvId[conversationId] || 'en-US';
-      const countryByLanguage = {
-        'zh-CN': '中国',
-        'en-US': '美国',
-        'th-TH': '泰国',
-        'vi-VN': '越南',
-        'id-ID': '印度尼西亚',
-        'ms-MY': '马来西亚',
-        'tl-PH': '菲律宾',
-        'my-MM': '缅甸',
-        'km-KH': '柬埔寨',
-        'lo-LA': '老挝',
-      };
-      els.customerCountry.textContent = countryByLanguage[conversationLanguage] || '未知';
     }
+    
+    // 语言信息
+    if (els.primaryLanguage) els.primaryLanguage.textContent = state.userLanguageByConvId[conversationId] || 'en-US';
+    if (els.lastDetectedLanguage) els.lastDetectedLanguage.textContent = state.userLanguageByConvId[conversationId] || 'en-US';
+    if (els.translationProvider) els.translationProvider.textContent = translationProviderLabel(state.translationCheckProvider);
+    if (els.translationMode) els.translationMode.textContent = '自动';
+    
+    // 会话信息
+    if (els.conversationStatus) els.conversationStatus.textContent = '活跃';
+    if (els.conversationPriority) els.conversationPriority.textContent = '普通';
+    if (els.lastActive) els.lastActive.textContent = new Date().toLocaleString('zh-CN');
+    
+    // 时间信息
     if (els.firstContact) els.firstContact.textContent = new Date().toLocaleString('zh-CN');
     if (els.lastContact) els.lastContact.textContent = new Date().toLocaleString('zh-CN');
   }

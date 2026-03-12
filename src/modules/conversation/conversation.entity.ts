@@ -56,6 +56,9 @@ export class Conversation {
   @Column({ type: 'integer', default: 0 })
   unreadCount: number;
 
+  @Column({ type: 'varchar', nullable: true })
+  lastReadMessageId: string | null;
+
   @CreateDateColumn({ type: 'datetime' })
   createdAt: Date;
 

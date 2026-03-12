@@ -19,7 +19,15 @@ export class ChannelAdapterManager implements OnModuleInit {
   }
 
   registerAdapter(adapter: ChannelAdapter) {
-    this.adapters.set(adapter.getName(), adapter);
+    const name = adapter.getName();
+    this.adapters.set(name, adapter);
+    this.adapters.set(name.toLowerCase(), adapter);
+    this.adapters.set(name.toUpperCase(), adapter);
+
+    if (name.toLowerCase() === 'tiktok') {
+      this.adapters.set('TIKTOK_SHOP', adapter);
+      this.adapters.set('tiktok_shop', adapter);
+    }
   }
 
   getAdapter(channel: string): ChannelAdapter | undefined {

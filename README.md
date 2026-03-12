@@ -13,7 +13,135 @@
 - `channel-settings.html`
 - `auto-reply.html`
 
+## v1.1 Console MVP
+
+本轮 `chat.html` 已升级为乐聊式客服工作台 MVP，目标是直接复用现有后端主链路，而不是重写消息与翻译能力。
+
+当前页面能力：
+
+- 左栏会话列表：支持搜索、渠道筛选、状态筛选、未读高亮、最近消息预览
+- 中栏双语消息区：入站消息展示原文与中文，出站消息展示中文原文与用户语言译文
+- 右栏客户信息：展示客户基础字段、语言与翻译策略、当前会话属性
+- 回复框：客服输入中文，通过 `UnifiedMessageFlowService.handleAgentReply()` 主链路发送
+- 实时更新：通过 Socket.IO `chat` namespace 接收会话与消息状态变化
+
+新增控制台接口：
+
+- `GET /api/v1/console/conversations`
+- `GET /api/v1/console/conversations/:id`
+- `POST /api/v1/console/conversations/:id/reply`
+
+前端模块拆分：
+
+- `public/js/chat-app.js`：页面编排、事件绑定、数据刷新
+- `public/js/chat-api.js`：控制台接口调用
+- `public/js/chat-ws.js`：WebSocket 连接与房间订阅
+- `public/js/chat-render.js`：会话、消息、侧栏渲染
+- `public/js/chat-state.js`：页面状态管理
+- `public/chat-console.css`：控制台专用样式
+
+登录后直接访问 `http://localhost:4000/chat.html` 即可进入客服工作台。
+
 后续建议将 console 收敛为单一前端应用（SPA），本阶段保持现有页面与路径兼容。
+
+## v1.3 TikTok Channel Integration
+
+本轮将 TikTok 作为首个真实渠道接入，沿用既有统一能力：
+
+- Unified Message Flow
+- Translation Middleware
+- Redis + BullMQ queue
+- v1.2 console stability
+
+### TikTok 入站路径
+
+1. `POST /api/v1/webhook/tiktok/message`（兼容保留 `/api/v1/webhook/webhook/tiktok`）
+2. `TikTokWebhookAdapter` 归一化为 `UnifiedInboundMessage`
+3. `UnifiedMessageFlowService.handleInboundMessage()`
+4. Conversation 归并 + message 入库 + translation queue + websocket
+5. `/chat.html` 显示原文/中文
+
+### TikTok 出站路径
+
+1. 客服台中文回复
+2. `handleAgentReply()`
+3. 翻译中台翻译为用户语言
+4. `queueSendJob()`
+5. `MessageSendWorker` -> `ChannelAdapterManager` -> `TikTokAdapter`
+6. `TikTokMessageSender`（`real` 或 `mock`）执行发送
+7. 状态更新为 `SENT/FAILED` 并通过 `message_status_changed` websocket 推送
+
+### 出站队列 payload（v1.3 phase-2）
+
+`queueSendJob()` 在 `FEATURE_SEND_QUEUE=true` 时会将任务推入 `MESSAGE_SEND_QUEUE`（`message_send_queue`）：
+
+- `messageId`
+- `outboundMessage`（完整 `UnifiedOutboundMessage`）
+- `requestedAt`
+
+worker 消费 `send_outbound_message` 后按 `channelType` 路由适配器，并回写：
+
+- `status`: `SENDING -> SENT/FAILED`
+- `isSentSuccess`
+- `sentAt`（成功时）
+- `errorMessage`（失败时）
+
+### Channel Account（channel_account）
+
+新增 `channel_account`（最小账号模型）用于 TikTok 通道账号落库：
+
+- `id`
+- `channelType`
+- `accountName`
+- `externalAccountId`
+- `shopId`
+- `status`
+- `accessToken`
+- `tokenMetadataJson`
+- `metadataJson`
+- `createdAt`
+- `updatedAt`
+
+当前支持通过 env + 自动落库方式完成少量账号接入，后续可扩展多店铺授权中心。
+
+### TikTok 环境变量
+
+- `TIKTOK_WEBHOOK_SECRET`
+- `TIKTOK_ACCESS_TOKEN`
+- `TIKTOK_APP_KEY`
+- `TIKTOK_APP_SECRET`
+- `TIKTOK_API_BASE_URL`
+- `TIKTOK_SEND_PATH`
+- `TIKTOK_SENDER_MODE`（`real` / `mock`）
+- `TIKTOK_DEFAULT_ACCOUNT_NAME`
+- `TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID`
+
+### 本地验证建议（出站链路）
+
+推荐验证开关：
+
+- `FEATURE_SEND_QUEUE=true`
+- `FEATURE_TRANSLATION_QUEUE=false`（本轮用于稳定串行验证翻译完成后再入发送队列）
+- `QUEUE_LOCAL_MODE=true`（本机无 Redis 时启用内存队列模拟，保留 queue->worker->sender 链路）
+- `TIKTOK_SENDER_MODE=mock`（本地无需真实 TikTok 凭证即可验证链路）
+
+mock sender 行为：
+
+- 默认返回成功并生成 `fake externalMessageId`
+- 若消息文本包含 `[mock_fail]`（或 metadata 指定 `mockSendFailure=true`）返回失败
+
+可复现场景：
+
+1. 正常文本发送，观察 `SENDING -> SENT`
+2. 带 `[mock_fail]` 发送，观察 `SENDING -> FAILED`
+3. 通过 `/chat.html` 与 websocket 观察 `message_status_changed` 状态同步
+
+说明：敏感 token 不会写死在代码中，默认从环境变量读取。
+
+### 当前限制
+
+- 优先支持文本消息
+- 附件/图片/文件为基础字段预留与透传，后续可扩展更完整媒体处理
 
 ## 架构分层（蓝图）
 

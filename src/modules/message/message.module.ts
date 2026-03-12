@@ -13,6 +13,7 @@ import { EventsModule } from '../events/events.module';
 import { ConversationModule } from '../conversation/conversation.module';
 import { EntitiesModule } from '../entities/entities.module';
 import { LogsModule } from '../logs/logs.module';
+import { ChannelModule } from '../channel/channel.module';
 import { DebugModule } from '../../common/debug/debug.module';
 import { RuleEngineService } from './rule-engine.service';
 import { AiFallbackService } from './ai-fallback.service';
@@ -26,6 +27,7 @@ import { AiModule } from '../../ai/ai.module';
     MessageTemplateModule,
     EventsModule,
     ConversationModule,
+    ChannelModule,
     LogsModule,
     DebugModule,
     ProductKnowledgeModule,

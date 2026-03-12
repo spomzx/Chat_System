@@ -54,9 +54,18 @@ export interface Configuration {
   REDIS_PASSWORD: string;
   REDIS_DB: number;
   REDIS_TLS: boolean;
+  QUEUE_LOCAL_MODE: boolean;
   DEFAULT_TRANSLATION_PROVIDER: string;
   DEFAULT_TRANSLATION_MODE: string;
   DEFAULT_AGENT_LANGUAGE: string;
+  TIKTOK_WEBHOOK_SECRET: string;
+  TIKTOK_ACCESS_TOKEN: string;
+  TIKTOK_APP_KEY: string;
+  TIKTOK_APP_SECRET: string;
+  TIKTOK_API_BASE_URL: string;
+  TIKTOK_SEND_PATH: string;
+  TIKTOK_DEFAULT_ACCOUNT_NAME: string;
+  TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID: string;
   features: FeatureFlags;
 }
 
@@ -184,10 +193,24 @@ export const configuration = (): Configuration => ({
   REDIS_TLS: ['1', 'true', 'yes', 'on'].includes(
     String(process.env.REDIS_TLS || 'false').toLowerCase(),
   ),
+  QUEUE_LOCAL_MODE: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.QUEUE_LOCAL_MODE || 'false').toLowerCase(),
+  ),
   DEFAULT_TRANSLATION_PROVIDER:
     process.env.DEFAULT_TRANSLATION_PROVIDER || 'default',
   DEFAULT_TRANSLATION_MODE: process.env.DEFAULT_TRANSLATION_MODE || 'auto',
   DEFAULT_AGENT_LANGUAGE: process.env.DEFAULT_AGENT_LANGUAGE || 'zh-CN',
+  TIKTOK_WEBHOOK_SECRET: process.env.TIKTOK_WEBHOOK_SECRET || '',
+  TIKTOK_ACCESS_TOKEN: process.env.TIKTOK_ACCESS_TOKEN || '',
+  TIKTOK_APP_KEY: process.env.TIKTOK_APP_KEY || '',
+  TIKTOK_APP_SECRET: process.env.TIKTOK_APP_SECRET || '',
+  TIKTOK_API_BASE_URL: process.env.TIKTOK_API_BASE_URL || '',
+  TIKTOK_SEND_PATH:
+    process.env.TIKTOK_SEND_PATH || '/open_api/v1.3/customer_service/message/send',
+  TIKTOK_DEFAULT_ACCOUNT_NAME:
+    process.env.TIKTOK_DEFAULT_ACCOUNT_NAME || 'TikTok Channel',
+  TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID:
+    process.env.TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID || 'tiktok_default',
   features: resolveFeatureFlags(process.env),
 });
 
@@ -250,7 +273,16 @@ export const validationSchema = Joi.object({
   REDIS_PASSWORD: Joi.string().allow('').default(''),
   REDIS_DB: Joi.number().min(0).default(0),
   REDIS_TLS: Joi.boolean().default(false),
+  QUEUE_LOCAL_MODE: Joi.boolean().default(false),
   DEFAULT_TRANSLATION_PROVIDER: Joi.string().default('default'),
   DEFAULT_TRANSLATION_MODE: Joi.string().valid('auto', 'review', 'disabled').default('auto'),
   DEFAULT_AGENT_LANGUAGE: Joi.string().default('zh-CN'),
+  TIKTOK_WEBHOOK_SECRET: Joi.string().allow('').default(''),
+  TIKTOK_ACCESS_TOKEN: Joi.string().allow('').default(''),
+  TIKTOK_APP_KEY: Joi.string().allow('').default(''),
+  TIKTOK_APP_SECRET: Joi.string().allow('').default(''),
+  TIKTOK_API_BASE_URL: Joi.string().allow('').default(''),
+  TIKTOK_SEND_PATH: Joi.string().allow('').default('/open_api/v1.3/customer_service/message/send'),
+  TIKTOK_DEFAULT_ACCOUNT_NAME: Joi.string().allow('').default('TikTok Channel'),
+  TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID: Joi.string().allow('').default('tiktok_default'),
 });

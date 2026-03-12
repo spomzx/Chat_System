@@ -33,12 +33,20 @@ export class ProductKnowledgeChunk {
   @Column({ type: 'text' })
   content: string;
 
+  /** Extracted keywords for lightweight search without full-text index */
+  @Column({ type: 'simple-json', nullable: true })
+  keywords?: string[];
+
   @Column({ type: 'int', default: 0 })
   tokenCount: number;
 
   @Column({ type: 'varchar', nullable: true })
   embeddingModel?: string;
 
+  /**
+   * Future: replace with pgvector type once vector DB is available.
+   * Currently stores float[] as JSON for forward compatibility.
+   */
   @Column({ type: 'simple-json', nullable: true })
   embedding?: number[];
 

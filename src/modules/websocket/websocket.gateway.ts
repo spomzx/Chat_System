@@ -8,10 +8,10 @@ import {
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
-import { Logger, UseGuards } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 
 export interface SocketUser {
   userId: string | number;
@@ -50,7 +50,10 @@ export class WebSocketGatewayService
   private connectedUsers: Map<string, SocketUser> = new Map();
   private userSocketMap: Map<string | number, string[]> = new Map(); // userId -> socketIds
 
-  constructor(private configService: ConfigService) {}
+  constructor(
+    private configService: ConfigService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   afterInit(server: Server) {
     this.logger.log('WebSocket Gateway initialized');
@@ -108,7 +111,7 @@ export class WebSocketGatewayService
       client.join(`user:${user.id}`);
 
       // 根据角色加入不同的房间
-      if (user.role === 'agent' || user.role === 'admin') {
+      if (user.role !== 'customer') {
         client.join('agents');
       }
       client.join('all');
@@ -352,12 +355,21 @@ export class WebSocketGatewayService
   // 辅助方法：验证用户（简化版）
   private async authenticateUser(token: string): Promise<any> {
     try {
-      // 这里应该实现JWT验证逻辑
-      // 为了简化，我们返回一个模拟用户
+      const normalizedToken = String(token || '')
+        .replace(/^Bearer\s+/i, '')
+        .trim();
+
+      if (!normalizedToken) {
+        return null;
+      }
+
+      const payload = await this.jwtService.verifyAsync(normalizedToken);
+      const role = String(payload?.role || 'USER').trim() || 'USER';
+
       return {
-        id: 'user_123',
-        username: 'test_user',
-        role: 'customer',
+        id: payload?.sub,
+        username: payload?.username || `user_${String(payload?.sub || '')}`,
+        role,
       };
     } catch (error) {
       this.logger.error('Authentication error:', error);
