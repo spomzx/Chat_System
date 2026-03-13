@@ -13,6 +13,13 @@
 - `channel-settings.html`
 - `auto-reply.html`
 
+## v1.5 Order System
+
+订单查询系统采用 feature flag 按需启用：
+
+- `.env` 中设置 `FEATURE_ORDER=true`
+- 详细实现见 `ORDER_SYSTEM_IMPLEMENTATION.md`
+
 ## v1.1 Console MVP
 
 本轮 `chat.html` 已升级为乐聊式客服工作台 MVP，目标是直接复用现有后端主链路，而不是重写消息与翻译能力。

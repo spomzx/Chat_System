@@ -67,7 +67,7 @@ export class OrderController {
     });
   }
 
-  @Get(':id')
+  @Get('legacy/:id')
   async getOrderById(@Param('id') id: string): Promise<Order | null> {
     return await this.orderService.getOrderById(id);
   }

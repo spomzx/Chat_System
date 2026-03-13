@@ -37,14 +37,14 @@ export class SentryService implements OnModuleInit, OnModuleDestroy {
         tracesSampleRate,
         profilesSampleRate: tracesSampleRate,
         debug: environment === 'development',
-        beforeSend(event) {
+        beforeSend(event: any) {
           // Filter out health check noise
           if (event.request?.url?.includes('/health')) {
             return null;
           }
           return event;
         },
-      });
+      } as any);
 
       console.log(`Sentry initialized for environment: ${environment}`);
     } catch (error) {
