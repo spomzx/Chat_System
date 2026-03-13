@@ -4,3 +4,6 @@ chat_system.db
 .env
 /logs/
 *.log
+*.tgz
+*.db-shm
+*.db-wal
