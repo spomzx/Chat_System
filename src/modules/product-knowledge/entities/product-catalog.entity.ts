@@ -2,11 +2,9 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { ProductKnowledge } from './product-knowledge.entity';
 import type { CatalogStatus, CatalogSourceType } from '../interfaces/product-knowledge.interfaces';
 
 @Entity('product_catalog')
@@ -56,9 +54,6 @@ export class ProductCatalog {
 
   @Column({ type: 'simple-json', nullable: true })
   metadata?: Record<string, unknown>;
-
-  @OneToMany(() => ProductKnowledge, (knowledge) => knowledge.catalog)
-  knowledgeItems: ProductKnowledge[];
 
   @CreateDateColumn()
   createdAt: Date;

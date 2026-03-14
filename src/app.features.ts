@@ -16,6 +16,8 @@ import { DataExportModule } from './modules/data-export/data-export.module';
 import { FeatureFlags, resolveFeatureFlags } from './config/features.config';
 import { ChatDomainModule } from './modules/chat-domain/chat-domain.module';
 import { AiModule } from './ai/ai.module';
+import { AiRouterModule } from './modules/ai-router/ai-router.module';
+import { AiFeedbackModule } from './modules/ai-feedback/ai-feedback.module';
 
 export type AppFeatureModule = Type<unknown> | DynamicModule;
 
@@ -27,6 +29,8 @@ export const CORE_MODULES: AppFeatureModule[] = [
   WebhookModule,
   ChatDomainModule,
   AiModule,
+  AiRouterModule,
+  AiFeedbackModule,
   HealthModule,
   EventsModule,
   // Runtime support services (analytics/logging services) stay available.

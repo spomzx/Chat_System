@@ -17,6 +17,7 @@ import { Repository, Brackets } from 'typeorm';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Conversation } from '../conversation/conversation.entity';
 import { Message } from '../message/message.entity';
+import { AiFeedbackService } from '../ai-feedback/ai-feedback.service';
 import { UnifiedMessageFlowService } from './services';
 
 type ConsoleDirection = 'IN' | 'OUT';
@@ -33,6 +34,7 @@ export class ChatConsoleController {
     @InjectRepository(Message)
     private readonly messageRepository: Repository<Message>,
     private readonly unifiedMessageFlowService: UnifiedMessageFlowService,
+    private readonly aiFeedbackService: AiFeedbackService,
   ) {}
 
   @Get('conversations')
@@ -282,6 +284,11 @@ export class ChatConsoleController {
       originalContent?: string;
       contentType?: string;
       replyToMessageId?: string;
+      aiSuggestionContext?: {
+        messageId?: string;
+        sourceId?: string;
+        originalSuggestionText?: string;
+      };
     },
   ) {
     const text = this.nonEmpty(body?.text, body?.originalContent);
@@ -309,6 +316,30 @@ export class ChatConsoleController {
     const savedMessage = await this.messageRepository.findOne({
       where: { id: result.messageId },
     });
+
+    if (String(result.status || '').toUpperCase() !== 'FAILED') {
+      const suggestionContext = body?.aiSuggestionContext;
+      if (
+        suggestionContext?.sourceId &&
+        suggestionContext?.messageId &&
+        suggestionContext?.originalSuggestionText
+      ) {
+        await this.aiFeedbackService.captureSuggestionOutcome({
+          conversationId,
+          messageId: String(suggestionContext.messageId).trim(),
+          sourceId: String(suggestionContext.sourceId).trim(),
+          originalSuggestionText: String(suggestionContext.originalSuggestionText).trim(),
+          finalSentText: text,
+          operatorId: agentId,
+        });
+      }
+
+      await this.aiFeedbackService.captureAutoReplyIntervention({
+        conversationId,
+        finalSentText: text,
+        operatorId: agentId,
+      });
+    }
 
     return {
       ok: true,
@@ -357,6 +388,11 @@ export class ChatConsoleController {
       externalMessageId: message.externalMessageId || null,
       errorMessage: message.errorMessage || null,
       channelType: message.channel || 'unknown',
+      aiRouter: (message.rawPayload as Record<string, unknown> | undefined)?.aiRouter || null,
+      aiReplySuggestion:
+        (message.rawPayload as Record<string, unknown> | undefined)?.aiReplySuggestion ||
+        null,
+      autoReply: (message.rawPayload as Record<string, unknown> | undefined)?.autoReply || null,
     };
   }
 

@@ -48,6 +48,7 @@ const CONSOLE_ROOT = `${API_BASE}/api/v1/console`;
 const AUTH_ROOT = `${API_BASE}/api/v1/auth`;
 const CONVERSATION_ROOT = `${API_BASE}/api/v1/conversation`;
 const PRODUCT_KNOWLEDGE_ROOT = `${API_BASE}/api/v1/product-knowledge`;
+const AI_FEEDBACK_ROOT = `${API_BASE}/api/v1/ai-feedback`;
 
 export async function getCurrentUser() {
   return fetchJson(`${AUTH_ROOT}/me`, {
@@ -113,10 +114,22 @@ export async function markConversationRead(conversationId) {
     });
   }
 
-export async function sendConsoleReply(conversationId, text) {
+export async function sendConsoleReply(conversationId, text, options = {}) {
   return fetchJson(`${CONSOLE_ROOT}/conversations/${encodeURIComponent(conversationId)}/reply`, {
     method: 'POST',
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({
+      text,
+      ...(options.aiSuggestionContext
+        ? { aiSuggestionContext: options.aiSuggestionContext }
+        : {}),
+    }),
+  });
+}
+
+export async function createAiFeedback(payload) {
+  return fetchJson(`${AI_FEEDBACK_ROOT}`, {
+    method: 'POST',
+    body: JSON.stringify(payload || {}),
   });
 }
 

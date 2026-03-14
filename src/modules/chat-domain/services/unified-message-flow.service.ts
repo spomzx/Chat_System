@@ -20,6 +20,7 @@ import {
   UnifiedOutboundMessage,
 } from '../contracts';
 import { ConversationResolverService } from './conversation-resolver.service';
+import { AiRouterRuntimeService } from '../../ai-router/ai-router-runtime.service';
 
 @Injectable()
 export class UnifiedMessageFlowService {
@@ -34,6 +35,7 @@ export class UnifiedMessageFlowService {
     private readonly channelAdapterManager: ChannelAdapterManager,
     private readonly queueService: QueueService,
     private readonly debugService: DebugService,
+    private readonly aiRouterRuntimeService: AiRouterRuntimeService,
     @InjectRepository(Message)
     private readonly messageRepository: Repository<Message>,
   ) {}
@@ -177,6 +179,16 @@ export class UnifiedMessageFlowService {
       direction: 'IN',
       status: MessageStatus.DISPLAY_READY,
     });
+
+    // Router never blocks message display; failures are isolated in runtime service.
+    void this.aiRouterRuntimeService
+      .processInboundMessage(messageId)
+      .catch((error) => {
+        this.logger.error(
+          `AI Router runtime hook failed for inbound message ${messageId}`,
+          error,
+        );
+      });
 
     this.debugService.log({
       stage: 'unified_inbound_processed',

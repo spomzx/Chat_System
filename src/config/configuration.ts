@@ -49,6 +49,9 @@ export interface Configuration {
   FEATURE_MQ: boolean;
   FEATURE_TRANSLATION_QUEUE: boolean;
   FEATURE_SEND_QUEUE: boolean;
+  FEATURE_AI_ROUTER: boolean;
+  FEATURE_AI_REPLY_SUGGESTION: boolean;
+  FEATURE_AUTO_REPLY: boolean;
   REDIS_HOST: string;
   REDIS_PORT: number;
   REDIS_PASSWORD: string;
@@ -66,6 +69,8 @@ export interface Configuration {
   TIKTOK_SEND_PATH: string;
   TIKTOK_DEFAULT_ACCOUNT_NAME: string;
   TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID: string;
+  /** real = 真实渠道 | mock = Sandbox Sender（本地/测试环境） */
+  OUTBOUND_SENDER_MODE: 'real' | 'mock';
   features: FeatureFlags;
 }
 
@@ -186,6 +191,15 @@ export const configuration = (): Configuration => ({
   FEATURE_SEND_QUEUE: ['1', 'true', 'yes', 'on'].includes(
     String(process.env.FEATURE_SEND_QUEUE || 'false').toLowerCase(),
   ),
+  FEATURE_AI_ROUTER: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_AI_ROUTER || 'false').toLowerCase(),
+  ),
+  FEATURE_AI_REPLY_SUGGESTION: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_AI_REPLY_SUGGESTION || 'false').toLowerCase(),
+  ),
+  FEATURE_AUTO_REPLY: ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.FEATURE_AUTO_REPLY || 'false').toLowerCase(),
+  ),
   REDIS_HOST: process.env.REDIS_HOST || 'localhost',
   REDIS_PORT: parseInt(process.env.REDIS_PORT || '6379', 10),
   REDIS_PASSWORD: process.env.REDIS_PASSWORD || '',
@@ -211,6 +225,10 @@ export const configuration = (): Configuration => ({
     process.env.TIKTOK_DEFAULT_ACCOUNT_NAME || 'TikTok Channel',
   TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID:
     process.env.TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID || 'tiktok_default',
+  OUTBOUND_SENDER_MODE:
+    (process.env.OUTBOUND_SENDER_MODE || 'real').toLowerCase() === 'mock'
+      ? 'mock'
+      : 'real',
   features: resolveFeatureFlags(process.env),
 });
 
@@ -268,6 +286,9 @@ export const validationSchema = Joi.object({
   FEATURE_MQ: Joi.boolean().default(false),
   FEATURE_TRANSLATION_QUEUE: Joi.boolean().default(false),
   FEATURE_SEND_QUEUE: Joi.boolean().default(false),
+  FEATURE_AI_ROUTER: Joi.boolean().default(false),
+  FEATURE_AI_REPLY_SUGGESTION: Joi.boolean().default(false),
+  FEATURE_AUTO_REPLY: Joi.boolean().default(false),
   REDIS_HOST: Joi.string().default('localhost'),
   REDIS_PORT: Joi.number().port().default(6379),
   REDIS_PASSWORD: Joi.string().allow('').default(''),
@@ -285,4 +306,5 @@ export const validationSchema = Joi.object({
   TIKTOK_SEND_PATH: Joi.string().allow('').default('/open_api/v1.3/customer_service/message/send'),
   TIKTOK_DEFAULT_ACCOUNT_NAME: Joi.string().allow('').default('TikTok Channel'),
   TIKTOK_DEFAULT_EXTERNAL_ACCOUNT_ID: Joi.string().allow('').default('tiktok_default'),
+  OUTBOUND_SENDER_MODE: Joi.string().valid('real', 'mock').default('real'),
 });

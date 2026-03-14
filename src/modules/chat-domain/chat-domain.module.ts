@@ -6,6 +6,8 @@ import { TranslationModule } from '../translation/translation.module';
 import { EntitiesModule } from '../entities/entities.module';
 import { DebugModule } from '../../common/debug/debug.module';
 import { QueueModule } from '../../infra/mq/queue.module';
+import { AiRouterModule } from '../ai-router/ai-router.module';
+import { AiFeedbackModule } from '../ai-feedback/ai-feedback.module';
 import { ChatConsoleController } from './chat-console.controller';
 import {
   ConversationResolverService,
@@ -19,6 +21,8 @@ import {
     MessageModule,
     WebSocketModule,
     TranslationModule,
+    AiRouterModule,
+    AiFeedbackModule,
     DebugModule,
     QueueModule,
   ],

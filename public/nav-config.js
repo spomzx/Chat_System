@@ -27,6 +27,18 @@
     { key: 'chat', label: '会话', href: 'chat.html', core: true },
     { key: 'autoReply', label: '自动回复', href: 'auto-reply.html', core: true },
     {
+      key: 'autoReplyAdmin',
+      label: '自动回复控制台',
+      href: 'auto-reply-admin.html',
+      core: true,
+    },
+    {
+      key: 'aiOpsDashboard',
+      label: 'AI运营看板',
+      href: 'ai-ops-dashboard.html',
+      core: true,
+    },
+    {
       key: 'channelSettings',
       label: '渠道设置',
       href: 'channel-settings.html',

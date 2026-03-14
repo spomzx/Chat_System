@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Ops Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif; background: #f4f6fb; color: #111827; }
+    .header { height: 56px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .title { font-size: 22px; font-weight: 700; }
+    .layout { max-width: 1320px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .card-head { border-bottom: 1px solid #eef1f5; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 16px; font-weight: 600; }
+    .card-body { padding: 12px 14px; }
+    .toolbar { display: flex; gap: 8px; align-items: center; }
+    .btn { border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 6px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #fafbff; }
+    .stat .k { font-size: 12px; color: #6b7280; }
+    .stat .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+    .chart-wrap { height: 280px; }
+    .gauge { display: flex; height: 280px; align-items: center; justify-content: center; flex-direction: column; }
+    .gauge .percent { font-size: 42px; font-weight: 800; color: #1d4ed8; }
+    .gauge .sub { margin-top: 6px; color: #6b7280; font-size: 13px; }
+    .table-wrap { overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1100px; }
+    th, td { padding: 8px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }
+    th { background: #fafbff; color: #6b7280; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+    .pill.ok { background: #e8f5e9; color: #2e7d32; }
+    .pill.no { background: #fee2e2; color: #b91c1c; }
+    .error-list, .question-list { margin: 0; padding-left: 18px; }
+    .error-list li, .question-list li { margin: 6px 0; font-size: 13px; }
+    .msg { font-size: 12px; min-height: 16px; color: #ef4444; }
+    @media (max-width: 980px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .chart-wrap, .gauge { height: 240px; }
+    }
+  </style>
+  <script src="config.js"></script>
+  <script src="nav-config.js"></script>
+  <script src="global_nav_fix.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="title">AI Customer Service Operations Dashboard</div>
+    <div data-nav-container="global-tabs"></div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">总体统计</div>
+        <div class="toolbar">
+          <button id="btnRefresh" class="btn primary" type="button">刷新数据</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="stats" class="stats"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-head"><div class="card-title">自动回复趋势（最近24小时）</div></div>
+        <div class="card-body">
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="card-head"><div class="card-title">Intent 分布（Top）</div></div>
+        <div class="card-body">
+          <div class="chart-wrap"><canvas id="intentChart"></canvas></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-3">
+      <article class="card">
+        <div class="card-head"><div class="card-title">最近自动回复日志</div></div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>createdAt</th>
+                  <th>conversationId</th>
+                  <th>intent</th>
+                  <th>policyDecision</th>
+                  <th>sent</th>
+                  <th>provider</th>
+                  <th>confidenceScore</th>
+                  <th>replyText</th>
+                  <th>errorMessage</th>
+                </tr>
+              </thead>
+              <tbody id="logBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><div class="card-title">自动回复成功率</div></div>
+        <div class="card-body">
+          <div class="gauge">
+            <div id="successRate" class="percent">0%</div>
+            <div id="successRateSub" class="sub">sent / allow</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><div class="card-title">失败原因统计</div></div>
+        <div class="card-body">
+          <ul id="errorStats" class="error-list"></ul>
+          <hr style="border:none;border-top:1px solid #eef1f5;margin:10px 0;" />
+          <div class="card-title" style="font-size:14px;">Top 问题</div>
+          <ul id="topQuestions" class="question-list"></ul>
+        </div>
+      </article>
+    </section>
+
+    <div id="msg" class="msg"></div>
+  </main>
+
+  <script>
+    const API_BASE = window.API_BASE || (window.APP_CONFIG && window.APP_CONFIG.API_BASE) || (window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:4000');
+    window.API_BASE = API_BASE;
+
+    let trendChart;
+    let intentChart;
+
+    function authHeaders() {
+      const token = localStorage.getItem('access_token');
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function req(path, options = {}) {
+      const resp = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          window.location.href = '/auth.html';
+          return;
+        }
+        throw new Error(data.message || `请求失败(${resp.status})`);
+      }
+      return data;
+    }
+
+    function setMsg(text) {
+      document.getElementById('msg').textContent = text || '';
+    }
+
+    function truncate(text, max = 80) {
+      const t = String(text || '').trim();
+      return t.length > max ? `${t.slice(0, max)}...` : t;
+    }
+
+    function renderStats(stats) {
+      const sent = Number(stats.sentCount || 0);
+      const blocked = Number(stats.blockCount || 0);
+      const humanRequired = Number(stats.humanRequiredCount || 0);
+      const totalMessages = Number(stats.totalMessages || 0);
+      const recent24hSent = Number(stats.recent24hSentCount || 0);
+
+      const items = [
+        ['Total Messages', totalMessages],
+        ['AI Auto Reply Sent', sent],
+        ['AI Blocked', blocked],
+        ['Human Required', humanRequired],
+        ['Last 24h Sent', recent24hSent],
+      ];
+
+      document.getElementById('stats').innerHTML = items
+        .map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`)
+        .join('');
+
+      const allowCount = Number(stats.allowCount || 0);
+      const successRate = allowCount > 0 ? (sent / allowCount) * 100 : 0;
+      document.getElementById('successRate').textContent = `${successRate.toFixed(0)}%`;
+      document.getElementById('successRateSub').textContent = `${sent} / ${allowCount}`;
+    }
+
+    function renderTrend(trend) {
+      const labels = trend.map((x) => x.hour);
+      const data = trend.map((x) => Number(x.sent || 0));
+
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Auto Reply Sent',
+            data,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37,99,235,0.14)',
+            fill: true,
+            tension: 0.25,
+            pointRadius: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+          },
+        },
+      });
+    }
+
+    function renderIntentStats(items) {
+      const labels = items.map((x) => x.intent);
+      const data = items.map((x) => Number(x.count || 0));
+
+      if (intentChart) intentChart.destroy();
+      intentChart = new Chart(document.getElementById('intentChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: ['#16a34a', '#2563eb', '#f59e0b', '#ef4444', '#06b6d4'],
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+          },
+        },
+      });
+    }
+
+    function renderLogs(items) {
+      const body = document.getElementById('logBody');
+      if (!Array.isArray(items) || items.length === 0) {
+        body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#9ca3af;">暂无数据</td></tr>';
+        return;
+      }
+
+      body.innerHTML = items.map((it) => `
+        <tr>
+          <td class="mono">${it.createdAt || ''}</td>
+          <td class="mono">${it.conversationId || ''}</td>
+          <td>${it.intent || ''}</td>
+          <td>${it.policyDecision || ''}</td>
+          <td>${it.sent ? '<span class="pill ok">true</span>' : '<span class="pill no">false</span>'}</td>
+          <td>${it.provider || ''}</td>
+          <td>${it.confidenceScore ?? ''}</td>
+          <td>${truncate(it.replyText, 68)}</td>
+          <td>${truncate(it.errorMessage, 68)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderErrorStats(items) {
+      const box = document.getElementById('errorStats');
+      if (!Array.isArray(items) || items.length === 0) {
+        box.innerHTML = '<li>暂无错误数据</li>';
+        return;
+      }
+      box.innerHTML = items
+        .map((x) => `<li><span class="mono">${x.error}</span> (${x.count})</li>`)
+        .join('');
+    }
+
+    function renderTopQuestions(items) {
+      const box = document.getElementById('topQuestions');
+      if (!Array.isArray(items) || items.length === 0) {
+        box.innerHTML = '<li>暂无问题数据</li>';
+        return;
+      }
+      box.innerHTML = items
+        .map((x) => `<li>${truncate(x.question, 34)} (${x.count})</li>`)
+        .join('');
+    }
+
+    async function refreshAll() {
+      setMsg('');
+      const [stats, trend, intents, logs, errors, questions] = await Promise.all([
+        req('/api/v1/auto-reply/stats'),
+        req('/api/v1/auto-reply/trend'),
+        req('/api/v1/ai-router/intent-stats?limit=8'),
+        req('/api/v1/auto-reply/logs?limit=20&page=1'),
+        req('/api/v1/auto-reply/error-stats?limit=12'),
+        req('/api/v1/ai-router/top-questions?limit=8&recent=500'),
+      ]);
+
+      renderStats(stats || {});
+      renderTrend(Array.isArray(trend) ? trend : []);
+      renderIntentStats(Array.isArray(intents) ? intents : []);
+      renderLogs(logs?.items || []);
+      renderErrorStats(Array.isArray(errors) ? errors : []);
+      renderTopQuestions(Array.isArray(questions) ? questions : []);
+    }
+
+    document.getElementById('btnRefresh').addEventListener('click', async () => {
+      try {
+        await refreshAll();
+      } catch (error) {
+        setMsg(String(error.message || error));
+      }
+    });
+
+    (async function bootstrap() {
+      try {
+        await refreshAll();
+      } catch (error) {
+        setMsg(String(error.message || error));
+      }
+    })();
+  </script>
+</body>
+</html>

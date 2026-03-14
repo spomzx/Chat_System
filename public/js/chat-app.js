@@ -7,6 +7,7 @@ import {
   redirectToLogin,
   searchProductKnowledge,
   sendConsoleReply,
+  createAiFeedback,
 } from './chat-api.js';
 import {
   renderConversationList,
@@ -28,6 +29,8 @@ import {
   replaceMessage,
   resetMessagePage,
   setActiveConversationId,
+  setComposerSuggestionContext,
+  clearComposerSuggestionContext,
   setConnectionStatus,
   setConversationDetail,
   setConversationLoadingMore,
@@ -39,6 +42,9 @@ import {
   setListLoading,
   setMessageLoadingMore,
   setMessagePage,
+  setMessageAiReplySuggestion,
+  setMessageAiRouter,
+  setAutoReplySent,
   setMessageStatus,
   setSending,
 } from './chat-state.js';
@@ -88,6 +94,8 @@ function renderApp() {
   );
   renderConversationPane(dom, state, getActiveConversationSummary(state), {
     onLoadHistory: handleLoadMoreMessages,
+    onApplySuggestion: handleApplySuggestion,
+    onSuggestionFeedback: handleSuggestionFeedback,
     onRetryMessage: handleRetryMessage,
   });
   renderCustomerPanel(dom, state);
@@ -173,6 +181,21 @@ function attachSocket() {
 
       if (eventName === 'message_status_changed' && payload?.messageId) {
         setMessageStatus(state, payload.messageId, payload.status);
+        renderApp();
+      }
+
+      if (eventName === 'ai_router_result_ready' && payload?.messageId) {
+        setMessageAiRouter(state, payload.messageId, payload);
+        renderApp();
+      }
+
+      if (eventName === 'ai_reply_suggestion_ready' && payload?.messageId) {
+        setMessageAiReplySuggestion(state, payload.messageId, payload);
+
+              if (eventName === 'auto_reply_sent' && payload?.messageId) {
+                setAutoReplySent(state, payload.messageId, payload);
+                renderApp();
+              }
         renderApp();
       }
 
@@ -383,6 +406,7 @@ async function markActiveConversationRead() {
 
 async function handleConversationSelect(conversationId, { skipListRefresh = false } = {}) {
   if (!conversationId) return;
+  clearComposerSuggestionContext(state);
   joinConversationRoom(conversationId);
   resetMessagePage(state);
   renderApp();
@@ -400,6 +424,14 @@ async function handleSendReply() {
   const text = String(dom.composerInput.value || '').trim();
   if (!text || !state.activeConversationId || state.ui.sending) return;
 
+  const suggestionContext = state.composerSuggestionContext
+    ? {
+        messageId: state.composerSuggestionContext.messageId,
+        sourceId: state.composerSuggestionContext.sourceId,
+        originalSuggestionText: state.composerSuggestionContext.originalSuggestionText,
+      }
+    : undefined;
+
   setSending(state, true);
   const tempId = addPendingOutboundMessage(state, text);
   dom.composerInput.value = '';
@@ -407,12 +439,15 @@ async function handleSendReply() {
   scrollMessagesToBottom(dom);
 
   try {
-    const response = await sendConsoleReply(state.activeConversationId, text);
+    const response = await sendConsoleReply(state.activeConversationId, text, {
+      aiSuggestionContext: suggestionContext,
+    });
     if (response?.message) {
       replaceMessage(state, tempId, response.message);
     } else {
       setMessageStatus(state, tempId, 'SENT');
     }
+    clearComposerSuggestionContext(state);
     setSending(state, false);
     renderApp();
     scrollMessagesToBottom(dom);
@@ -457,6 +492,52 @@ async function handleRetryMessage(messageId) {
   } catch (error) {
     markPendingFailed(state, messageId, error.message || '重试失败');
     renderApp();
+  }
+}
+
+function handleApplySuggestion(messageId) {
+  if (!messageId || !state.activeConversationId) return;
+  const message = state.messages.find((item) => item.id === messageId);
+  const suggestionText = String(
+    message?.aiReplySuggestion?.suggestionTextZh || '',
+  ).trim();
+  const sourceId = String(message?.aiReplySuggestion?.sourceId || '').trim();
+
+  if (!suggestionText) return;
+
+  setComposerSuggestionContext(state, {
+    messageId,
+    sourceId,
+    originalSuggestionText: suggestionText,
+  });
+
+  dom.composerInput.value = suggestionText;
+  dom.composerInput.focus();
+  dom.composerInput.setSelectionRange(
+    suggestionText.length,
+    suggestionText.length,
+  );
+}
+
+async function handleSuggestionFeedback(messageId, feedbackType) {
+  if (!messageId || !feedbackType || !state.activeConversationId) return;
+  const message = state.messages.find((item) => item.id === messageId);
+  const sourceId = String(message?.aiReplySuggestion?.sourceId || '').trim();
+  if (!sourceId) return;
+
+  try {
+    await createAiFeedback({
+      conversationId: state.activeConversationId,
+      messageId,
+      sourceType: 'suggestion',
+      sourceId,
+      feedbackType,
+      originalSuggestionText: String(
+        message?.aiReplySuggestion?.suggestionTextZh || '',
+      ).trim(),
+    });
+  } catch (error) {
+    console.error('createAiFeedback failed', error);
   }
 }
 

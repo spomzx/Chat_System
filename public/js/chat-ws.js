@@ -20,6 +20,8 @@ export function createChatSocket({ token, onStatus, onEvent }) {
     'message_status_changed',
     'conversation_message_display_ready',
     'message_display_ready',
+    'ai_router_result_ready',
+    'ai_reply_suggestion_ready',
     'new_message',
     'message_read',
     'customer_online',

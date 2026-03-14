@@ -47,6 +47,10 @@ export function createChatState() {
       loading: false,
       error: '',
     },
+    composerSuggestionContext: null,
+    aiRouterResultsByMessage: {},
+    aiReplySuggestionsByMessage: {},
+    autoReplySentByMessage: {},
   };
 }
 
@@ -263,6 +267,50 @@ export function setMessageStatus(state, messageId, status) {
         }
       : message,
   );
+}
+
+export function setMessageAiRouter(state, messageId, aiRouter) {
+  if (!messageId || !aiRouter) return;
+  state.aiRouterResultsByMessage[messageId] = { ...aiRouter };
+  state.messages = state.messages.map((message) =>
+    message.id === messageId
+      ? {
+          ...message,
+          aiRouter: { ...aiRouter },
+        }
+      : message,
+  );
+}
+
+export function setMessageAiReplySuggestion(state, messageId, aiReplySuggestion) {
+  if (!messageId || !aiReplySuggestion) return;
+  state.aiReplySuggestionsByMessage[messageId] = { ...aiReplySuggestion };
+  state.messages = state.messages.map((message) =>
+    message.id === messageId
+      ? {
+          ...message,
+          aiReplySuggestion: { ...aiReplySuggestion },
+        }
+      : message,
+  );
+}
+
+export function setAutoReplySent(state, messageId, payload) {
+  if (!messageId || !payload) return;
+  state.autoReplySentByMessage[messageId] = { ...payload };
+  state.messages = state.messages.map((message) =>
+    message.id === messageId
+      ? { ...message, autoReplySent: { ...payload } }
+      : message,
+  );
+}
+
+export function setComposerSuggestionContext(state, payload) {
+  state.composerSuggestionContext = payload ? { ...payload } : null;
+}
+
+export function clearComposerSuggestionContext(state) {
+  state.composerSuggestionContext = null;
 }
 
 export function upsertRealtimeMessage(state, message) {

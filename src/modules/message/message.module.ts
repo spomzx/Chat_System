@@ -7,6 +7,7 @@ import { AutoReplyService } from './auto-reply.service';
 import { AutoReply } from './auto-reply.entity';
 import { TikTokAdapter } from './tiktok.adapter';
 import { ShopifyAdapter } from './shopify.adapter';
+import { MockAdapter } from './mock.adapter';
 import { ChannelAdapterManager } from './channel.adapter.manager';
 import { MessageTemplateModule } from './template/message.template.module';
 import { EventsModule } from '../events/events.module';
@@ -41,6 +42,7 @@ import { AiModule } from '../../ai/ai.module';
     AiFallbackService,
     TikTokAdapter,
     ShopifyAdapter,
+    MockAdapter,
     ChannelAdapterManager,
   ],
   exports: [MessageService, AutoReplyService, ChannelAdapterManager],

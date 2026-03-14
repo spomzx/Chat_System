@@ -20,6 +20,24 @@
 - `.env` 中设置 `FEATURE_ORDER=true`
 - 详细实现见 `ORDER_SYSTEM_IMPLEMENTATION.md`
 
+## v1.6 AI Router / Reply Suggestion
+
+本轮新增两层可独立开关的增强能力：
+
+- `FEATURE_AI_ROUTER=true`：入站消息翻译完成后，执行规则式意图识别与工具路由
+- `FEATURE_AI_REPLY_SUGGESTION=true`：在 AI Router 产出结果后，生成模板式中文建议回复和用户语言预览
+
+当前边界：
+
+- 不自动发送回复
+- 不引入真实 LLM
+- 客服台只提供展示与“一键填入”输入框
+
+详细实现说明见：
+
+- `AI_ROUTER_IMPLEMENTATION.md`
+- `AI_REPLY_SUGGESTION_IMPLEMENTATION.md`
+
 ## v1.1 Console MVP
 
 本轮 `chat.html` 已升级为乐聊式客服工作台 MVP，目标是直接复用现有后端主链路，而不是重写消息与翻译能力。

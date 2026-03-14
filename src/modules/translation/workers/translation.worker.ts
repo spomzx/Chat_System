@@ -7,6 +7,7 @@ import {
   QUEUE_CONCURRENCY,
   TRANSLATION_JOB_TYPES,
 } from 'src/infra/mq/queue.constants';
+import { AiRouterRuntimeService } from 'src/modules/ai-router/ai-router-runtime.service';
 
 /**
  * TranslationWorker - 异步处理翻译任务
@@ -21,6 +22,7 @@ export class TranslationWorker implements OnModuleInit {
     private readonly queueService: QueueService,
     private readonly queueConfigService: QueueConfigService,
     private readonly translationOrchestrator: TranslationOrchestratorService,
+    private readonly aiRouterRuntimeService: AiRouterRuntimeService,
   ) {}
 
   /**
@@ -114,6 +116,15 @@ export class TranslationWorker implements OnModuleInit {
         await this.translationOrchestrator.processInboundTranslation(
           messageId,
         );
+
+      void this.aiRouterRuntimeService
+        .processInboundMessage(messageId)
+        .catch((error) => {
+          this.logger.error(
+            `AI Router runtime hook failed for translated inbound message ${messageId}`,
+            error,
+          );
+        });
 
       this.logger.debug(
         `Inbound translation completed for message ${messageId}`,

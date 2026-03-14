@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auto Reply Admin Console</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif; background: #f5f7fb; color: #1f2937; }
+    .header { height: 56px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .title { font-size: 22px; font-weight: 700; }
+    .tabs { display: flex; gap: 8px; }
+    .layout { padding: 14px; max-width: 1300px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; }
+    .card-head { padding: 12px 14px; border-bottom: 1px solid #eef1f5; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-title { font-size: 16px; font-weight: 600; }
+    .card-body { padding: 12px 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .col { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+    label { font-size: 13px; color: #6b7280; }
+    input[type='text'], input[type='number'], textarea, select {
+      border: 1px solid #d1d5db; border-radius: 6px; padding: 8px 10px; font-size: 13px; background: #fff;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .btn { border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 6px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #fafbff; }
+    .stat .k { font-size: 12px; color: #6b7280; }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .msg { font-size: 12px; margin-top: 6px; min-height: 16px; }
+    .ok { color: #16a34a; }
+    .err { color: #ef4444; }
+    .table-wrap { overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1100px; }
+    th, td { padding: 8px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }
+    th { background: #fafbff; color: #6b7280; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+  <script src="config.js"></script>
+  <script src="nav-config.js"></script>
+  <script src="global_nav_fix.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="title">AutoReply Admin Console</div>
+    <div class="tabs" data-nav-container="global-tabs"></div>
+  </header>
+
+  <main class="layout">
+    <div class="grid">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">A. 配置区</div>
+          <div>
+            <button id="btnRefresh" class="btn" type="button">刷新</button>
+            <button id="btnSave" class="btn primary" type="button">保存配置</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <label><input id="AUTO_REPLY_ENABLED" type="checkbox" /> 全局自动回复开关</label>
+          </div>
+          <div class="row">
+            <div class="col">
+              <label>置信度阈值</label>
+              <input id="AUTO_REPLY_CONFIDENCE_THRESHOLD" type="number" min="0" max="1" step="0.01" />
+            </div>
+            <div class="col">
+              <label>冷却时间（秒）</label>
+              <input id="AUTO_REPLY_COOLDOWN_SECONDS" type="number" min="0" step="1" />
+            </div>
+            <div class="col">
+              <label>单会话最大自动回复次数</label>
+              <input id="AUTO_REPLY_MAX_PER_CONVERSATION" type="number" min="0" step="1" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col" style="min-width:300px;">
+              <label>允许意图（逗号分隔）</label>
+              <input id="AUTO_REPLY_ALLOWED_INTENTS" type="text" placeholder="PRODUCT_KNOWLEDGE" />
+            </div>
+            <div class="col" style="min-width:300px;">
+              <label>阻止意图（逗号分隔）</label>
+              <input id="AUTO_REPLY_BLOCKED_INTENTS" type="text" placeholder="ORDER_QUERY,HUMAN_AGENT" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="col" style="min-width:300px;">
+              <label>允许渠道（逗号分隔）</label>
+              <input id="AUTO_REPLY_ALLOWED_CHANNELS" type="text" placeholder="TIKTOK_SHOP" />
+            </div>
+            <div class="col" style="min-width:300px;">
+              <label>阻止渠道（逗号分隔）</label>
+              <input id="AUTO_REPLY_BLOCKED_CHANNELS" type="text" placeholder="" />
+            </div>
+          </div>
+          <div id="cfgMsg" class="msg"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div class="card-title">B. 白名单 / 黑名单</div></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col" style="min-width:460px;">
+              <label>Conversation 白名单（逗号分隔）</label>
+              <textarea id="AUTO_REPLY_WHITELIST_CONVERSATIONS" placeholder="conv_xxx,conv_yyy"></textarea>
+            </div>
+            <div class="col" style="min-width:460px;">
+              <label>Conversation 黑名单（逗号分隔）</label>
+              <textarea id="AUTO_REPLY_BLACKLIST_CONVERSATIONS" placeholder="conv_bad_001"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div class="card-title">统计</div></div>
+        <div class="card-body">
+          <div id="stats" class="stats"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">C. 最近 auto_reply_log</div>
+          <div class="row" style="margin:0;">
+            <input id="logLimit" type="number" min="1" max="200" value="20" style="width:80px;" />
+            <button id="btnLoadLogs" class="btn" type="button">加载日志</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>conversationId</th>
+                  <th>intent</th>
+                  <th>policyDecision</th>
+                  <th>sent</th>
+                  <th>provider</th>
+                  <th>confidence</th>
+                  <th>externalMessageId</th>
+                  <th>replyText</th>
+                  <th>errorMessage</th>
+                </tr>
+              </thead>
+              <tbody id="logBody"></tbody>
+            </table>
+          </div>
+          <div id="logMsg" class="msg"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = window.API_BASE || (window.APP_CONFIG && window.APP_CONFIG.API_BASE) || (window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:4000');
+    window.API_BASE = API_BASE;
+
+    function authHeaders() {
+      const token = localStorage.getItem('access_token');
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function req(path, options = {}) {
+      const resp = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          window.location.href = '/auth.html';
+          return;
+        }
+        throw new Error(data.message || `请求失败(${resp.status})`);
+      }
+      return data;
+    }
+
+    function parseCsv(value) {
+      return String(value || '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter((x) => x.length > 0);
+    }
+
+    function toCsv(arr) {
+      return Array.isArray(arr) ? arr.join(',') : '';
+    }
+
+    function setMsg(id, text, ok) {
+      const el = document.getElementById(id);
+      el.textContent = text || '';
+      el.className = `msg ${ok ? 'ok' : 'err'}`;
+    }
+
+    function renderStats(stats) {
+      const box = document.getElementById('stats');
+      const items = [
+        ['totalLogs', stats.totalLogs || 0],
+        ['allowCount', stats.allowCount || 0],
+        ['blockCount', stats.blockCount || 0],
+        ['humanRequiredCount', stats.humanRequiredCount || 0],
+        ['sentCount', stats.sentCount || 0],
+        ['recent24hSentCount', stats.recent24hSentCount || 0],
+      ];
+      box.innerHTML = items.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+    }
+
+    function renderLogs(items) {
+      const body = document.getElementById('logBody');
+      if (!items || items.length === 0) {
+        body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#9ca3af;">暂无数据</td></tr>';
+        return;
+      }
+      body.innerHTML = items.map((it) => {
+        const reply = String(it.replyText || '').slice(0, 80);
+        const err = String(it.errorMessage || '').slice(0, 80);
+        return `
+          <tr>
+            <td class="mono">${it.createdAt || ''}</td>
+            <td class="mono">${it.conversationId || ''}</td>
+            <td>${it.intent || ''}</td>
+            <td>${it.policyDecision || ''}</td>
+            <td>${it.sent ? 'true' : 'false'}</td>
+            <td>${it.provider || ''}</td>
+            <td>${it.confidenceScore ?? ''}</td>
+            <td class="mono">${it.externalMessageId || ''}</td>
+            <td>${reply}</td>
+            <td>${err}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadConfig() {
+      const data = await req('/api/v1/auto-reply/config');
+      const cfg = data.config || {};
+      document.getElementById('AUTO_REPLY_ENABLED').checked = Boolean(cfg.AUTO_REPLY_ENABLED);
+      document.getElementById('AUTO_REPLY_CONFIDENCE_THRESHOLD').value = cfg.AUTO_REPLY_CONFIDENCE_THRESHOLD ?? 0.75;
+      document.getElementById('AUTO_REPLY_COOLDOWN_SECONDS').value = cfg.AUTO_REPLY_COOLDOWN_SECONDS ?? 30;
+      document.getElementById('AUTO_REPLY_MAX_PER_CONVERSATION').value = cfg.AUTO_REPLY_MAX_PER_CONVERSATION ?? 3;
+      document.getElementById('AUTO_REPLY_ALLOWED_INTENTS').value = toCsv(cfg.AUTO_REPLY_ALLOWED_INTENTS);
+      document.getElementById('AUTO_REPLY_BLOCKED_INTENTS').value = toCsv(cfg.AUTO_REPLY_BLOCKED_INTENTS);
+      document.getElementById('AUTO_REPLY_WHITELIST_CONVERSATIONS').value = toCsv(cfg.AUTO_REPLY_WHITELIST_CONVERSATIONS);
+      document.getElementById('AUTO_REPLY_BLACKLIST_CONVERSATIONS').value = toCsv(cfg.AUTO_REPLY_BLACKLIST_CONVERSATIONS);
+      document.getElementById('AUTO_REPLY_ALLOWED_CHANNELS').value = toCsv(cfg.AUTO_REPLY_ALLOWED_CHANNELS);
+      document.getElementById('AUTO_REPLY_BLOCKED_CHANNELS').value = toCsv(cfg.AUTO_REPLY_BLOCKED_CHANNELS);
+    }
+
+    async function saveConfig() {
+      const payload = {
+        AUTO_REPLY_ENABLED: document.getElementById('AUTO_REPLY_ENABLED').checked,
+        AUTO_REPLY_CONFIDENCE_THRESHOLD: Number(document.getElementById('AUTO_REPLY_CONFIDENCE_THRESHOLD').value || 0.75),
+        AUTO_REPLY_COOLDOWN_SECONDS: Number(document.getElementById('AUTO_REPLY_COOLDOWN_SECONDS').value || 30),
+        AUTO_REPLY_MAX_PER_CONVERSATION: Number(document.getElementById('AUTO_REPLY_MAX_PER_CONVERSATION').value || 3),
+        AUTO_REPLY_ALLOWED_INTENTS: parseCsv(document.getElementById('AUTO_REPLY_ALLOWED_INTENTS').value),
+        AUTO_REPLY_BLOCKED_INTENTS: parseCsv(document.getElementById('AUTO_REPLY_BLOCKED_INTENTS').value),
+        AUTO_REPLY_WHITELIST_CONVERSATIONS: parseCsv(document.getElementById('AUTO_REPLY_WHITELIST_CONVERSATIONS').value),
+        AUTO_REPLY_BLACKLIST_CONVERSATIONS: parseCsv(document.getElementById('AUTO_REPLY_BLACKLIST_CONVERSATIONS').value),
+        AUTO_REPLY_ALLOWED_CHANNELS: parseCsv(document.getElementById('AUTO_REPLY_ALLOWED_CHANNELS').value),
+        AUTO_REPLY_BLOCKED_CHANNELS: parseCsv(document.getElementById('AUTO_REPLY_BLOCKED_CHANNELS').value),
+      };
+      await req('/api/v1/auto-reply/config', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      setMsg('cfgMsg', '配置已保存', true);
+      await loadStats();
+    }
+
+    async function loadStats() {
+      const data = await req('/api/v1/auto-reply/stats');
+      renderStats(data || {});
+    }
+
+    async function loadLogs() {
+      const limit = Math.min(Math.max(Number(document.getElementById('logLimit').value || 20), 1), 200);
+      const data = await req(`/api/v1/auto-reply/logs?limit=${limit}&page=1`);
+      renderLogs(data.items || []);
+      setMsg('logMsg', `已加载 ${data.items?.length || 0} 条日志`, true);
+    }
+
+    async function bootstrap() {
+      try {
+        await loadConfig();
+        await loadStats();
+        await loadLogs();
+      } catch (e) {
+        setMsg('cfgMsg', String(e.message || e), false);
+      }
+    }
+
+    document.getElementById('btnSave').addEventListener('click', async () => {
+      try {
+        await saveConfig();
+      } catch (e) {
+        setMsg('cfgMsg', String(e.message || e), false);
+      }
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', async () => {
+      try {
+        await loadConfig();
+        await loadStats();
+        await loadLogs();
+        setMsg('cfgMsg', '已刷新', true);
+      } catch (e) {
+        setMsg('cfgMsg', String(e.message || e), false);
+      }
+    });
+
+    document.getElementById('btnLoadLogs').addEventListener('click', async () => {
+      try {
+        await loadLogs();
+      } catch (e) {
+        setMsg('logMsg', String(e.message || e), false);
+      }
+    });
+
+    bootstrap();
+  </script>
+</body>
+</html>

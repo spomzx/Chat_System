@@ -6,6 +6,7 @@ import { Message } from '../message/message.entity';
 import { Conversation } from '../conversation/conversation.entity';
 import { TranslationRecord } from './entities/translation-record.entity';
 import { QueueModule } from 'src/infra/mq/queue.module';
+import { AiRouterModule } from '../ai-router/ai-router.module';
 import {
   DefaultTranslationProviderService,
   TranslationOrchestratorService,
@@ -17,6 +18,7 @@ import { TranslationWorker } from './workers/translation.worker';
   imports: [
     TypeOrmModule.forFeature([Message, Conversation, TranslationRecord]),
     QueueModule,
+    AiRouterModule,
   ],
   controllers: [TranslationController],
   providers: [

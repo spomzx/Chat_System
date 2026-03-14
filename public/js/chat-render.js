@@ -53,6 +53,85 @@ function renderMessageLine(label, content, secondary = false) {
   `;
 }
 
+function renderAiRouterSummary(aiRouter) {
+  if (!aiRouter) return '';
+
+  const intent = String(aiRouter.detectedIntent || '--').trim();
+  const routeTarget = String(aiRouter.routeTarget || '--').trim();
+  const toolName = String(aiRouter.toolName || '--').trim();
+  const fallbackToHuman = Boolean(aiRouter.fallbackToHuman);
+  const toolResultSummary = String(aiRouter.toolResultSummary || '').trim();
+  const reason = String(aiRouter.reason || '').trim();
+
+  const parts = [
+    `意图: ${intent}`,
+    `路由: ${routeTarget}`,
+    `工具: ${toolName}`,
+  ];
+
+  if (toolResultSummary) {
+    parts.push(`结果摘要: ${toolResultSummary}`);
+  }
+  if (fallbackToHuman) {
+    parts.push('建议: 转人工');
+  }
+  if (reason) {
+    parts.push(`原因: ${reason}`);
+  }
+
+  return `<div class="state-desc">AI Router | ${escapeHtml(parts.join(' | '))}</div>`;
+}
+
+function renderAiReplySuggestion(aiReplySuggestion, messageId) {
+  if (!aiReplySuggestion) return '';
+
+  const suggestionType = String(aiReplySuggestion.suggestionType || '--').trim();
+  const suggestionTextZh = String(aiReplySuggestion.suggestionTextZh || '').trim();
+  const suggestionTextUserLang = String(
+    aiReplySuggestion.suggestionTextUserLang || '',
+  ).trim();
+  const targetLanguage = String(aiReplySuggestion.targetLanguage || '').trim();
+  const reason = String(aiReplySuggestion.reason || '').trim();
+
+  if (!suggestionTextZh) return '';
+
+  return `
+    <div class="message-line message-line-secondary">
+      <div class="message-line-label">AI 建议回复 ${escapeHtml(suggestionType)}</div>
+      <p class="message-line-content">${escapeHtml(suggestionTextZh)}</p>
+      ${
+        suggestionTextUserLang
+          ? `<p class="message-line-content">${escapeHtml(
+              `用户语言预览${targetLanguage ? ` ${targetLanguage}` : ''}: ${suggestionTextUserLang}`,
+            )}</p>`
+          : ''
+      }
+      ${reason ? `<div class="state-desc">${escapeHtml(reason)}</div>` : ''}
+      <div class="message-tags">
+        <button class="message-tag" data-feedback-message-id="${escapeHtml(messageId)}" data-feedback-type="thumbs_up" type="button">👍</button>
+        <button class="message-tag" data-feedback-message-id="${escapeHtml(messageId)}" data-feedback-type="thumbs_down" type="button">👎</button>
+        <button class="message-tag" data-fill-reply-message-id="${escapeHtml(messageId)}" type="button">一键填入</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAutoReplySentBadge(autoReplySent) {
+  if (!autoReplySent?.intent) return '';
+  const replyText = String(autoReplySent.replyText || '').trim();
+  const confidence = Number(autoReplySent.confidenceScore || 0).toFixed(2);
+  return `
+    <div class="message-line message-line-secondary">
+      <div class="message-line-label">
+        <span class="message-tag" style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:4px;font-weight:600;">AI Auto Reply</span>
+        <span class="message-tag" style="margin-left:4px;">Auto</span>
+        <span class="message-tag" style="margin-left:4px;">置信度 ${escapeHtml(confidence)}</span>
+      </div>
+      ${replyText ? `<p class="message-line-content">${escapeHtml(replyText)}</p>` : ''}
+    </div>
+  `;
+}
+
 function formatChannelLabel(channel) {
   const normalized = String(channel || '').trim().toLowerCase();
   if (normalized === 'tiktok' || normalized === 'tiktok_shop') return 'TikTok';
@@ -245,6 +324,9 @@ export function renderConversationPane(dom, state, summary, actions = {}) {
                     : ''
                 }
               </div>
+              ${renderAiRouterSummary(message.aiRouter)}
+              ${renderAiReplySuggestion(message.aiReplySuggestion, message.id)}
+              ${renderAutoReplySentBadge(message.autoReplySent || message.autoReply || message.rawPayload?.autoReply)}
               ${message.errorMessage ? `<div class="state-desc">${escapeHtml(message.errorMessage)}</div>` : ''}
             </div>
           </article>
@@ -262,6 +344,21 @@ export function renderConversationPane(dom, state, summary, actions = {}) {
     dom.messageList.querySelectorAll('[data-retry-message-id]').forEach((button) => {
       button.addEventListener('click', () =>
         actions.onRetryMessage?.(button.getAttribute('data-retry-message-id')),
+      );
+    });
+
+    dom.messageList.querySelectorAll('[data-fill-reply-message-id]').forEach((button) => {
+      button.addEventListener('click', () =>
+        actions.onApplySuggestion?.(button.getAttribute('data-fill-reply-message-id')),
+      );
+    });
+
+    dom.messageList.querySelectorAll('[data-feedback-message-id]').forEach((button) => {
+      button.addEventListener('click', () =>
+        actions.onSuggestionFeedback?.(
+          button.getAttribute('data-feedback-message-id'),
+          button.getAttribute('data-feedback-type'),
+        ),
       );
     });
   }
