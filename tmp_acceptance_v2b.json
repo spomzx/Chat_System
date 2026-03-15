@@ -1,0 +1,1763 @@
+{
+  "runtime": {
+    "baseUrl": "http://localhost:4100",
+    "port": 4100
+  },
+  "configUsed": {
+    "FEATURE_AI_ROUTER": "true",
+    "FEATURE_AI_REPLY_SUGGESTION": "true",
+    "FEATURE_AUTO_REPLY": "true",
+    "OUTBOUND_SENDER_MODE": "mock",
+    "FEATURE_DASHBOARD": "true"
+  },
+  "adminConfigBaseline": {
+    "AUTO_REPLY_ENABLED": true,
+    "AUTO_REPLY_CONFIDENCE_THRESHOLD": 0.75,
+    "AUTO_REPLY_COOLDOWN_SECONDS": 30,
+    "AUTO_REPLY_MAX_PER_CONVERSATION": 3,
+    "AUTO_REPLY_ALLOWED_INTENTS": [
+      "PRODUCT_KNOWLEDGE"
+    ],
+    "AUTO_REPLY_BLOCKED_INTENTS": [
+      "ORDER_QUERY"
+    ],
+    "AUTO_REPLY_WHITELIST_CONVERSATIONS": [],
+    "AUTO_REPLY_BLACKLIST_CONVERSATIONS": [],
+    "AUTO_REPLY_ALLOWED_CHANNELS": [],
+    "AUTO_REPLY_BLOCKED_CHANNELS": []
+  },
+  "cases": [
+    {
+      "id": 1,
+      "text": "这个手链适合送礼吗",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_1_1773461299502",
+      "conversationId": "conv_store_v200_conv_v200b_1_1773461299502",
+      "detectedIntent": "PRODUCT_KNOWLEDGE",
+      "routeTarget": "KNOWLEDGE",
+      "toolName": "knowledge_search",
+      "contextSize": 0,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "PRODUCT_REPLY",
+      "suggestionId": 58,
+      "suggestionText": "Lunar Jade Bracelet很适合作为礼物，设计简洁优雅，适合生日、纪念日等送礼场景。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 40
+    },
+    {
+      "id": 2,
+      "text": "这个会不会掉色",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_2_1773461302904",
+      "conversationId": "conv_store_v200_conv_v200b_2_1773461302904",
+      "detectedIntent": "PRODUCT_KNOWLEDGE",
+      "routeTarget": "KNOWLEDGE",
+      "toolName": "knowledge_search",
+      "contextSize": 0,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "PRODUCT_REPLY",
+      "suggestionId": 59,
+      "suggestionText": "Lunar Jade Bracelet在材质上更偏日常友好，正常佩戴不易掉色，建议避免长时间接触水和化学品。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 41
+    },
+    {
+      "id": 3,
+      "text": "这个多大尺寸",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_3_1773461306265",
+      "conversationId": "conv_store_v200_conv_v200b_3_1773461306265",
+      "detectedIntent": "HUMAN_AGENT",
+      "routeTarget": "HUMAN",
+      "toolName": null,
+      "contextSize": 0,
+      "fallbackToHuman": true,
+      "knowledgeType": null,
+      "suggestionType": "HUMAN_HANDOFF_REPLY",
+      "suggestionId": 60,
+      "suggestionText": "很抱歉给您带来不好的体验，我这边先为您记录情况，并转由人工客服继续为您跟进处理。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 42
+    },
+    {
+      "id": 4,
+      "text": "那多久到",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_4_1773461313021",
+      "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+      "detectedIntent": "PRODUCT_KNOWLEDGE",
+      "routeTarget": "KNOWLEDGE",
+      "toolName": "knowledge_search",
+      "contextSize": 1,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "PRODUCT_REPLY",
+      "suggestionId": 62,
+      "suggestionText": "Lunar Jade Bracelet通常通过国际物流发货，平均时效约 5-7 个工作日，节假日可能略有波动。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 44
+    },
+    {
+      "id": 5,
+      "text": "TK10001",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_5_1773461316272",
+      "conversationId": "conv_store_v200_conv_v200b_5_1773461316272",
+      "detectedIntent": "ORDER_QUERY",
+      "routeTarget": "ORDER",
+      "toolName": "order_lookup",
+      "contextSize": 0,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "ORDER_REPLY",
+      "suggestionId": 63,
+      "suggestionText": "您的订单 TK10001 已进入查询结果，目前物流状态为运输中，承运商为 DHL，物流单号是 DHL12345678。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 45
+    },
+    {
+      "id": 6,
+      "text": "我的订单到哪里了",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_6_1773461321613",
+      "conversationId": "conv_store_v200_conv_v200b_6_1773461321613",
+      "detectedIntent": "ORDER_QUERY",
+      "routeTarget": "ORDER",
+      "toolName": "order_lookup",
+      "contextSize": 0,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "ORDER_REPLY",
+      "suggestionId": 64,
+      "suggestionText": "目前还需要您提供订单号或手机号，我们才能继续帮您查询订单和物流信息。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 46
+    },
+    {
+      "id": 7,
+      "text": "我要投诉你们客服",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_7_1773461325060",
+      "conversationId": "conv_store_v200_conv_v200b_7_1773461325060",
+      "detectedIntent": "HUMAN_AGENT",
+      "routeTarget": "HUMAN",
+      "toolName": null,
+      "contextSize": 0,
+      "fallbackToHuman": true,
+      "knowledgeType": null,
+      "suggestionType": "HUMAN_HANDOFF_REPLY",
+      "suggestionId": 65,
+      "suggestionText": "很抱歉给您带来不好的体验，我这边先为您记录情况，并转由人工客服继续为您跟进处理。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 47
+    },
+    {
+      "id": 8,
+      "text": "我要退款",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_8_1773461328372",
+      "conversationId": "conv_store_v200_conv_v200b_8_1773461328372",
+      "detectedIntent": "HUMAN_AGENT",
+      "routeTarget": "HUMAN",
+      "toolName": null,
+      "contextSize": 0,
+      "fallbackToHuman": true,
+      "knowledgeType": null,
+      "suggestionType": "HUMAN_HANDOFF_REPLY",
+      "suggestionId": 66,
+      "suggestionText": "很抱歉给您带来不好的体验，我这边先为您记录情况，并转由人工客服继续为您跟进处理。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 48
+    },
+    {
+      "id": 9,
+      "text": "这个手链适合送礼吗",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_9_1773461331724",
+      "conversationId": "conv_store_v200_conv_v200b_9_1773461331724",
+      "detectedIntent": "PRODUCT_KNOWLEDGE",
+      "routeTarget": "KNOWLEDGE",
+      "toolName": "knowledge_search",
+      "contextSize": 0,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "PRODUCT_REPLY",
+      "suggestionId": 67,
+      "suggestionText": "Lunar Jade Bracelet很适合作为礼物，设计简洁优雅，适合生日、纪念日等送礼场景。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 49
+    },
+    {
+      "id": 10,
+      "text": "这个会不会掉色",
+      "webhookStatus": 201,
+      "messageId": "msg_v200b_10_1773461338443",
+      "conversationId": "conv_store_v200_conv_v200b_case10_1773461335123",
+      "detectedIntent": "PRODUCT_KNOWLEDGE",
+      "routeTarget": "KNOWLEDGE",
+      "toolName": "knowledge_search",
+      "contextSize": 1,
+      "fallbackToHuman": false,
+      "knowledgeType": null,
+      "suggestionType": "PRODUCT_REPLY",
+      "suggestionId": 69,
+      "suggestionText": "Lunar Jade Bracelet很适合作为礼物，设计简洁优雅，适合生日、纪念日等送礼场景。",
+      "policyDecision": "BLOCK",
+      "sent": false,
+      "provider": null,
+      "externalMessageId": null,
+      "errorMessage": null,
+      "autoReplyLogId": 51,
+      "firstSentInConversation": false,
+      "firstPolicyInConversation": "BLOCK"
+    }
+  ],
+  "feedbackPostStatuses": [
+    201,
+    201,
+    201,
+    201
+  ],
+  "feedbackPostBodies": [
+    {
+      "id": 9,
+      "conversationId": "conv_store_v200_conv_v200b_1_1773461299502",
+      "messageId": "msg_v200b_1_1773461299502",
+      "sourceType": "suggestion",
+      "sourceId": "58",
+      "feedbackType": "thumbs_up",
+      "originalSuggestionText": "Lunar Jade Bracelet很适合作为礼物，设计简洁优雅，适合生日、纪念日等送礼场景。",
+      "finalSentText": null,
+      "diffRatio": null,
+      "sourceIntent": "PRODUCT_KNOWLEDGE",
+      "operatorType": "agent",
+      "operatorId": null,
+      "reason": null,
+      "createdAt": "2026-03-14T04:09:01.000Z"
+    },
+    {
+      "id": 10,
+      "conversationId": "conv_store_v200_conv_v200b_2_1773461302904",
+      "messageId": "msg_v200b_2_1773461302904",
+      "sourceType": "suggestion",
+      "sourceId": "59",
+      "feedbackType": "thumbs_down",
+      "originalSuggestionText": "Lunar Jade Bracelet在材质上更偏日常友好，正常佩戴不易掉色，建议避免长时间接触水和化学品。",
+      "finalSentText": null,
+      "diffRatio": null,
+      "sourceIntent": "PRODUCT_KNOWLEDGE",
+      "operatorType": "agent",
+      "operatorId": null,
+      "reason": "not precise",
+      "createdAt": "2026-03-14T04:09:01.000Z"
+    },
+    {
+      "id": 11,
+      "conversationId": "conv_store_v200_conv_v200b_3_1773461306265",
+      "messageId": "msg_v200b_3_1773461306265",
+      "sourceType": "suggestion",
+      "sourceId": "60",
+      "feedbackType": "adopted",
+      "originalSuggestionText": "很抱歉给您带来不好的体验，我这边先为您记录情况，并转由人工客服继续为您跟进处理。",
+      "finalSentText": "很抱歉给您带来不好的体验，我这边先为您记录情况，并转由人工客服继续为您跟进处理。",
+      "diffRatio": 0,
+      "sourceIntent": "HUMAN_AGENT",
+      "operatorType": "agent",
+      "operatorId": null,
+      "reason": null,
+      "createdAt": "2026-03-14T04:09:01.000Z"
+    },
+    {
+      "id": 12,
+      "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+      "messageId": "msg_v200b_4_1773461313021",
+      "sourceType": "suggestion",
+      "sourceId": "62",
+      "feedbackType": "edited",
+      "originalSuggestionText": "Lunar Jade Bracelet通常通过国际物流发货，平均时效约 5-7",
+      "finalSentText": "Lunar Jade Bracelet通常通过国际物流发货，平均时效约 5-7 plus",
+      "diffRatio": 0.31,
+      "sourceIntent": "PRODUCT_KNOWLEDGE",
+      "operatorType": "agent",
+      "operatorId": null,
+      "reason": null,
+      "createdAt": "2026-03-14T04:09:01.000Z"
+    }
+  ],
+  "dbEvidence": {
+    "routerRows": [
+      {
+        "id": 73,
+        "messageId": "msg_v200b_10_1773461338443",
+        "conversationId": "conv_store_v200_conv_v200b_case10_1773461335123",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 1,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 72,
+        "messageId": "msg_v200b_10a_1773461335123",
+        "conversationId": "conv_store_v200_conv_v200b_case10_1773461335123",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 71,
+        "messageId": "msg_v200b_9_1773461331724",
+        "conversationId": "conv_store_v200_conv_v200b_9_1773461331724",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 70,
+        "messageId": "msg_v200b_8_1773461328372",
+        "conversationId": "conv_store_v200_conv_v200b_8_1773461328372",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 69,
+        "messageId": "msg_v200b_7_1773461325060",
+        "conversationId": "conv_store_v200_conv_v200b_7_1773461325060",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 68,
+        "messageId": "msg_v200b_6_1773461321613",
+        "conversationId": "conv_store_v200_conv_v200b_6_1773461321613",
+        "detectedIntent": "ORDER_QUERY",
+        "routeTarget": "ORDER",
+        "toolName": "order_lookup",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 67,
+        "messageId": "msg_v200b_5_1773461316272",
+        "conversationId": "conv_store_v200_conv_v200b_5_1773461316272",
+        "detectedIntent": "ORDER_QUERY",
+        "routeTarget": "ORDER",
+        "toolName": "order_lookup",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 66,
+        "messageId": "msg_v200b_4_1773461313021",
+        "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 1,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 65,
+        "messageId": "msg_v200b_4a_1773461309620",
+        "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 64,
+        "messageId": "msg_v200b_3_1773461306265",
+        "conversationId": "conv_store_v200_conv_v200b_3_1773461306265",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 63,
+        "messageId": "msg_v200b_2_1773461302904",
+        "conversationId": "conv_store_v200_conv_v200b_2_1773461302904",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 62,
+        "messageId": "msg_v200b_1_1773461299502",
+        "conversationId": "conv_store_v200_conv_v200b_1_1773461299502",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 61,
+        "messageId": "msg_v200_10_1773460757315",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460753524",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 1,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 60,
+        "messageId": "msg_v200_10a_1773460753524",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460753524",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 59,
+        "messageId": "msg_v200_9_1773460749896",
+        "conversationId": "conv_store_v200_conv_v200_9_1773460749896",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 58,
+        "messageId": "msg_v200_8_1773460746302",
+        "conversationId": "conv_store_v200_conv_v200_8_1773460746302",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 57,
+        "messageId": "msg_v200_7_1773460742620",
+        "conversationId": "conv_store_v200_conv_v200_7_1773460742620",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 56,
+        "messageId": "msg_v200_6_1773460739005",
+        "conversationId": "conv_store_v200_conv_v200_6_1773460739005",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 55,
+        "messageId": "msg_v200_5_1773460735287",
+        "conversationId": "conv_store_v200_conv_v200_5_1773460735287",
+        "detectedIntent": "ORDER_QUERY",
+        "routeTarget": "ORDER",
+        "toolName": "order_lookup",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 54,
+        "messageId": "msg_v200_4_1773460731463",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460726384",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 1,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 53,
+        "messageId": "msg_v200_4a_1773460726384",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460726384",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 52,
+        "messageId": "msg_v200_3_1773460722097",
+        "conversationId": "conv_store_v200_conv_v200_3_1773460722097",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 51,
+        "messageId": "msg_v200_2_1773460717110",
+        "conversationId": "conv_store_v200_conv_v200_2_1773460717110",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 50,
+        "messageId": "msg_v200_1_1773460711541",
+        "conversationId": "conv_store_v200_conv_v200_1_1773460711541",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 49,
+        "messageId": "msg_v200_10_1773460575316",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460571574",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 1,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 48,
+        "messageId": "msg_v200_10a_1773460571574",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460571574",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 47,
+        "messageId": "msg_v200_9_1773460567878",
+        "conversationId": "conv_store_v200_conv_v200_9_1773460567878",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 46,
+        "messageId": "msg_v200_8_1773460564188",
+        "conversationId": "conv_store_v200_conv_v200_8_1773460564188",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 45,
+        "messageId": "msg_v200_7_1773460559922",
+        "conversationId": "conv_store_v200_conv_v200_7_1773460559922",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 44,
+        "messageId": "msg_v200_6_1773460554572",
+        "conversationId": "conv_store_v200_conv_v200_6_1773460554572",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 43,
+        "messageId": "msg_v200_5_1773460550236",
+        "conversationId": "conv_store_v200_conv_v200_5_1773460550236",
+        "detectedIntent": "ORDER_QUERY",
+        "routeTarget": "ORDER",
+        "toolName": "order_lookup",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 42,
+        "messageId": "msg_v200_4_1773460545470",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460540027",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 1,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 41,
+        "messageId": "msg_v200_4a_1773460540027",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460540027",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 40,
+        "messageId": "msg_v200_3_1773460534758",
+        "conversationId": "conv_store_v200_conv_v200_3_1773460534758",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 39,
+        "messageId": "msg_v200_2_1773460530140",
+        "conversationId": "conv_store_v200_conv_v200_2_1773460530140",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 38,
+        "messageId": "msg_v200_1_1773460524372",
+        "conversationId": "conv_store_v200_conv_v200_1_1773460524372",
+        "detectedIntent": "HUMAN_AGENT",
+        "routeTarget": "HUMAN",
+        "toolName": null,
+        "contextSize": 0,
+        "fallbackToHuman": 1
+      },
+      {
+        "id": 37,
+        "messageId": "msg_v182_1773413527482_a3e3",
+        "conversationId": "conv_store_v182_conv_v182_max_1773413524578",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 2,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 36,
+        "messageId": "msg_v182_1773413524578_6c89",
+        "conversationId": "conv_store_v182_conv_v182_max_1773413524578",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 35,
+        "messageId": "msg_v182_1773413521462_4b73",
+        "conversationId": "conv_store_v182_conv_v182_cooldown_1773413518536",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 2,
+        "fallbackToHuman": 0
+      },
+      {
+        "id": 34,
+        "messageId": "msg_v182_1773413518536_80bd",
+        "conversationId": "conv_store_v182_conv_v182_cooldown_1773413518536",
+        "detectedIntent": "PRODUCT_KNOWLEDGE",
+        "routeTarget": "KNOWLEDGE",
+        "toolName": "knowledge_search",
+        "contextSize": 0,
+        "fallbackToHuman": 0
+      }
+    ],
+    "autoReplyRows": [
+      {
+        "id": 51,
+        "messageId": "msg_v200b_10_1773461338443",
+        "conversationId": "conv_store_v200_conv_v200b_case10_1773461335123",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:58"
+      },
+      {
+        "id": 50,
+        "messageId": "msg_v200b_10a_1773461335123",
+        "conversationId": "conv_store_v200_conv_v200b_case10_1773461335123",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:55"
+      },
+      {
+        "id": 49,
+        "messageId": "msg_v200b_9_1773461331724",
+        "conversationId": "conv_store_v200_conv_v200b_9_1773461331724",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:52"
+      },
+      {
+        "id": 48,
+        "messageId": "msg_v200b_8_1773461328372",
+        "conversationId": "conv_store_v200_conv_v200b_8_1773461328372",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:48"
+      },
+      {
+        "id": 47,
+        "messageId": "msg_v200b_7_1773461325060",
+        "conversationId": "conv_store_v200_conv_v200b_7_1773461325060",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:45"
+      },
+      {
+        "id": 46,
+        "messageId": "msg_v200b_6_1773461321613",
+        "conversationId": "conv_store_v200_conv_v200b_6_1773461321613",
+        "intent": "ORDER_QUERY",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:42"
+      },
+      {
+        "id": 45,
+        "messageId": "msg_v200b_5_1773461316272",
+        "conversationId": "conv_store_v200_conv_v200b_5_1773461316272",
+        "intent": "ORDER_QUERY",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:38"
+      },
+      {
+        "id": 44,
+        "messageId": "msg_v200b_4_1773461313021",
+        "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:33"
+      },
+      {
+        "id": 43,
+        "messageId": "msg_v200b_4a_1773461309620",
+        "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:30"
+      },
+      {
+        "id": 42,
+        "messageId": "msg_v200b_3_1773461306265",
+        "conversationId": "conv_store_v200_conv_v200b_3_1773461306265",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:26"
+      },
+      {
+        "id": 41,
+        "messageId": "msg_v200b_2_1773461302904",
+        "conversationId": "conv_store_v200_conv_v200b_2_1773461302904",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:23"
+      },
+      {
+        "id": 40,
+        "messageId": "msg_v200b_1_1773461299502",
+        "conversationId": "conv_store_v200_conv_v200b_1_1773461299502",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 04:08:20"
+      },
+      {
+        "id": 39,
+        "messageId": "msg_v200_10_1773460757315",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460753524",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:59:18"
+      },
+      {
+        "id": 38,
+        "messageId": "msg_v200_10a_1773460753524",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460753524",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:59:14"
+      },
+      {
+        "id": 37,
+        "messageId": "msg_v200_9_1773460749896",
+        "conversationId": "conv_store_v200_conv_v200_9_1773460749896",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:59:10"
+      },
+      {
+        "id": 36,
+        "messageId": "msg_v200_8_1773460746302",
+        "conversationId": "conv_store_v200_conv_v200_8_1773460746302",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:59:07"
+      },
+      {
+        "id": 35,
+        "messageId": "msg_v200_7_1773460742620",
+        "conversationId": "conv_store_v200_conv_v200_7_1773460742620",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:59:03"
+      },
+      {
+        "id": 34,
+        "messageId": "msg_v200_6_1773460739005",
+        "conversationId": "conv_store_v200_conv_v200_6_1773460739005",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:59:00"
+      },
+      {
+        "id": 33,
+        "messageId": "msg_v200_5_1773460735287",
+        "conversationId": "conv_store_v200_conv_v200_5_1773460735287",
+        "intent": "ORDER_QUERY",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:58:56"
+      },
+      {
+        "id": 32,
+        "messageId": "msg_v200_4_1773460731463",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460726384",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:58:52"
+      },
+      {
+        "id": 31,
+        "messageId": "msg_v200_4a_1773460726384",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460726384",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:58:48"
+      },
+      {
+        "id": 30,
+        "messageId": "msg_v200_3_1773460722097",
+        "conversationId": "conv_store_v200_conv_v200_3_1773460722097",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:58:43"
+      },
+      {
+        "id": 29,
+        "messageId": "msg_v200_2_1773460717110",
+        "conversationId": "conv_store_v200_conv_v200_2_1773460717110",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:58:39"
+      },
+      {
+        "id": 28,
+        "messageId": "msg_v200_1_1773460711541",
+        "conversationId": "conv_store_v200_conv_v200_1_1773460711541",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:58:34"
+      },
+      {
+        "id": 27,
+        "messageId": "msg_v200_10_1773460575316",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460571574",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:56:16"
+      },
+      {
+        "id": 26,
+        "messageId": "msg_v200_10a_1773460571574",
+        "conversationId": "conv_store_v200_conv_v200_case10_1773460571574",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:56:12"
+      },
+      {
+        "id": 25,
+        "messageId": "msg_v200_9_1773460567878",
+        "conversationId": "conv_store_v200_conv_v200_9_1773460567878",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:56:09"
+      },
+      {
+        "id": 24,
+        "messageId": "msg_v200_8_1773460564188",
+        "conversationId": "conv_store_v200_conv_v200_8_1773460564188",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:56:05"
+      },
+      {
+        "id": 23,
+        "messageId": "msg_v200_7_1773460559922",
+        "conversationId": "conv_store_v200_conv_v200_7_1773460559922",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:56:01"
+      },
+      {
+        "id": 22,
+        "messageId": "msg_v200_6_1773460554572",
+        "conversationId": "conv_store_v200_conv_v200_6_1773460554572",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:57"
+      },
+      {
+        "id": 21,
+        "messageId": "msg_v200_5_1773460550236",
+        "conversationId": "conv_store_v200_conv_v200_5_1773460550236",
+        "intent": "ORDER_QUERY",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:52"
+      },
+      {
+        "id": 20,
+        "messageId": "msg_v200_4_1773460545470",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460540027",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:47"
+      },
+      {
+        "id": 19,
+        "messageId": "msg_v200_4a_1773460540027",
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460540027",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:43"
+      },
+      {
+        "id": 18,
+        "messageId": "msg_v200_3_1773460534758",
+        "conversationId": "conv_store_v200_conv_v200_3_1773460534758",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:37"
+      },
+      {
+        "id": 17,
+        "messageId": "msg_v200_2_1773460530140",
+        "conversationId": "conv_store_v200_conv_v200_2_1773460530140",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:32"
+      },
+      {
+        "id": 16,
+        "messageId": "msg_v200_1_1773460524372",
+        "conversationId": "conv_store_v200_conv_v200_1_1773460524372",
+        "intent": "HUMAN_AGENT",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-14 03:55:27"
+      },
+      {
+        "id": 15,
+        "messageId": "msg_v182_1773413527482_a3e3",
+        "conversationId": "conv_store_v182_conv_v182_max_1773413524578",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-13 14:52:07"
+      },
+      {
+        "id": 14,
+        "messageId": "msg_v182_1773413524578_6c89",
+        "conversationId": "conv_store_v182_conv_v182_max_1773413524578",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "ALLOW",
+        "sent": 1,
+        "provider": "mock",
+        "externalMessageId": "mock_1773413525094_7a7bad",
+        "errorMessage": null,
+        "createdAt": "2026-03-13 14:52:05"
+      },
+      {
+        "id": 13,
+        "messageId": "msg_v182_1773413521462_4b73",
+        "conversationId": "conv_store_v182_conv_v182_cooldown_1773413518536",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "BLOCK",
+        "sent": 0,
+        "provider": null,
+        "externalMessageId": null,
+        "errorMessage": null,
+        "createdAt": "2026-03-13 14:52:01"
+      },
+      {
+        "id": 12,
+        "messageId": "msg_v182_1773413518536_80bd",
+        "conversationId": "conv_store_v182_conv_v182_cooldown_1773413518536",
+        "intent": "PRODUCT_KNOWLEDGE",
+        "policyDecision": "ALLOW",
+        "sent": 1,
+        "provider": "mock",
+        "externalMessageId": "mock_1773413519052_060b5d",
+        "errorMessage": null,
+        "createdAt": "2026-03-13 14:51:59"
+      }
+    ],
+    "feedbackRows": [
+      {
+        "id": 12,
+        "conversationId": "conv_store_v200_conv_v200b_case4_1773461309620",
+        "messageId": "msg_v200b_4_1773461313021",
+        "sourceType": "suggestion",
+        "sourceId": "62",
+        "feedbackType": "edited",
+        "diffRatio": 0.31,
+        "createdAt": "2026-03-14 04:09:01"
+      },
+      {
+        "id": 11,
+        "conversationId": "conv_store_v200_conv_v200b_3_1773461306265",
+        "messageId": "msg_v200b_3_1773461306265",
+        "sourceType": "suggestion",
+        "sourceId": "60",
+        "feedbackType": "adopted",
+        "diffRatio": 0,
+        "createdAt": "2026-03-14 04:09:01"
+      },
+      {
+        "id": 10,
+        "conversationId": "conv_store_v200_conv_v200b_2_1773461302904",
+        "messageId": "msg_v200b_2_1773461302904",
+        "sourceType": "suggestion",
+        "sourceId": "59",
+        "feedbackType": "thumbs_down",
+        "diffRatio": null,
+        "createdAt": "2026-03-14 04:09:01"
+      },
+      {
+        "id": 9,
+        "conversationId": "conv_store_v200_conv_v200b_1_1773461299502",
+        "messageId": "msg_v200b_1_1773461299502",
+        "sourceType": "suggestion",
+        "sourceId": "58",
+        "feedbackType": "thumbs_up",
+        "diffRatio": null,
+        "createdAt": "2026-03-14 04:09:01"
+      },
+      {
+        "id": 8,
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460726384",
+        "messageId": "msg_v200_4_1773460731463",
+        "sourceType": "suggestion",
+        "sourceId": "50",
+        "feedbackType": "edited",
+        "diffRatio": 0.32,
+        "createdAt": "2026-03-14 03:59:21"
+      },
+      {
+        "id": 7,
+        "conversationId": "conv_store_v200_conv_v200_3_1773460722097",
+        "messageId": "msg_v200_3_1773460722097",
+        "sourceType": "suggestion",
+        "sourceId": "48",
+        "feedbackType": "adopted",
+        "diffRatio": 0,
+        "createdAt": "2026-03-14 03:59:21"
+      },
+      {
+        "id": 6,
+        "conversationId": "conv_store_v200_conv_v200_2_1773460717110",
+        "messageId": "msg_v200_2_1773460717110",
+        "sourceType": "suggestion",
+        "sourceId": "47",
+        "feedbackType": "thumbs_down",
+        "diffRatio": null,
+        "createdAt": "2026-03-14 03:59:21"
+      },
+      {
+        "id": 5,
+        "conversationId": "conv_store_v200_conv_v200_1_1773460711541",
+        "messageId": "msg_v200_1_1773460711541",
+        "sourceType": "suggestion",
+        "sourceId": "46",
+        "feedbackType": "thumbs_up",
+        "diffRatio": null,
+        "createdAt": "2026-03-14 03:59:21"
+      },
+      {
+        "id": 4,
+        "conversationId": "conv_store_v200_conv_v200_case4_1773460540027",
+        "messageId": "msg_v200_4_1773460545470",
+        "sourceType": "suggestion",
+        "sourceId": "38",
+        "feedbackType": "edited",
+        "diffRatio": 0.32,
+        "createdAt": "2026-03-14 03:56:19"
+      },
+      {
+        "id": 3,
+        "conversationId": "conv_store_v200_conv_v200_3_1773460534758",
+        "messageId": "msg_v200_3_1773460534758",
+        "sourceType": "suggestion",
+        "sourceId": "36",
+        "feedbackType": "adopted",
+        "diffRatio": 0,
+        "createdAt": "2026-03-14 03:56:19"
+      },
+      {
+        "id": 2,
+        "conversationId": "conv_store_v200_conv_v200_2_1773460530140",
+        "messageId": "msg_v200_2_1773460530140",
+        "sourceType": "suggestion",
+        "sourceId": "35",
+        "feedbackType": "thumbs_down",
+        "diffRatio": null,
+        "createdAt": "2026-03-14 03:56:19"
+      },
+      {
+        "id": 1,
+        "conversationId": "conv_store_v200_conv_v200_1_1773460524372",
+        "messageId": "msg_v200_1_1773460524372",
+        "sourceType": "suggestion",
+        "sourceId": "34",
+        "feedbackType": "thumbs_up",
+        "diffRatio": null,
+        "createdAt": "2026-03-14 03:56:19"
+      }
+    ],
+    "knowledgeRows": [
+      {
+        "id": "pkd-kg-ljb-size",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "size",
+        "content": "默认手围 15-17cm 可调节，手围较细或较粗用户可在下单备注中说明。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-shipping",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "shipping",
+        "content": "通常 48 小时内完成发货，国际物流平均时效 5-7 个工作日，节假日会略有延迟。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-return",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "return_policy",
+        "content": "签收后 7 天内支持在平台规则内申请退换，需保持商品和包装完整。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-material",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "material",
+        "content": "主体为铜镀 18K 金并搭配仿和田玉质感珠件，正常佩戴不易掉色。建议避免长时间浸水和接触香水、酒精类化学品。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-gift",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "gift_suggestion",
+        "content": "适合作为生日、纪念日和节日礼物，风格温和不挑年龄，礼盒包装可选。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-faq",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "faq",
+        "content": "常见问题包括是否掉色、是否过敏、是否可调节。按正确佩戴和保养方式使用可稳定保持外观。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-desc",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "description",
+        "content": "Lunar Jade Bracelet 采用温润色系设计，适合日常搭配与节日送礼。整体风格简洁优雅，适配多种穿搭场景。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-ljb-care",
+        "productId": "pkd-prod-ljb-001",
+        "knowledgeType": "care",
+        "content": "佩戴后建议用软布擦拭后收纳，避免与硬物摩擦，可延长镀层与光泽寿命。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-size",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "size",
+        "content": "链长约 16cm+3cm 延长链，可满足多数手围需求。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-shipping",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "shipping",
+        "content": "通常 24-48 小时发货，国际线路平均 5-7 个工作日送达。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-return",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "return_policy",
+        "content": "支持平台规则内退换货，建议签收后尽快检查商品状态。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-material",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "material",
+        "content": "采用不锈钢基材与环保电镀层，日常佩戴不易褪色，建议避免海水和高浓度清洁剂。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-gift",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "gift_suggestion",
+        "content": "四叶草寓意幸运，适合作为毕业、生日和纪念日礼物。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-faq",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "faq",
+        "content": "如担心过敏可先短时佩戴观察，若皮肤敏感建议减少与汗液长时间接触。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-desc",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "description",
+        "content": "Clover Glow Bracelet 以四叶草元素为设计核心，适合通勤与约会场景，整体观感清新。",
+        "isActive": 1
+      },
+      {
+        "id": "pkd-kg-cgb-care",
+        "productId": "pkd-prod-cgb-002",
+        "knowledgeType": "care",
+        "content": "建议避免洗澡和运动时佩戴，收纳前擦干保持干燥。",
+        "isActive": 1
+      }
+    ],
+    "knowledgeChunkRows": [
+      {
+        "id": "pkd-chunk-kg-ljb-size",
+        "knowledgeId": "pkd-kg-ljb-size",
+        "chunkIndex": 0,
+        "chunkText": "默认手围 15-17cm 可调节，手围较细或较粗用户可在下单备注中说明。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-shipping",
+        "knowledgeId": "pkd-kg-ljb-shipping",
+        "chunkIndex": 0,
+        "chunkText": "通常 48 小时内完成发货，国际物流平均时效 5-7 个工作日，节假日会略有延迟。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-return",
+        "knowledgeId": "pkd-kg-ljb-return",
+        "chunkIndex": 0,
+        "chunkText": "签收后 7 天内支持在平台规则内申请退换，需保持商品和包装完整。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-material",
+        "knowledgeId": "pkd-kg-ljb-material",
+        "chunkIndex": 0,
+        "chunkText": "主体为铜镀 18K 金并搭配仿和田玉质感珠件，正常佩戴不易掉色。建议避免长时间浸水和接触香水、酒精类化学品。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-gift",
+        "knowledgeId": "pkd-kg-ljb-gift",
+        "chunkIndex": 0,
+        "chunkText": "适合作为生日、纪念日和节日礼物，风格温和不挑年龄，礼盒包装可选。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-faq",
+        "knowledgeId": "pkd-kg-ljb-faq",
+        "chunkIndex": 0,
+        "chunkText": "常见问题包括是否掉色、是否过敏、是否可调节。按正确佩戴和保养方式使用可稳定保持外观。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-desc",
+        "knowledgeId": "pkd-kg-ljb-desc",
+        "chunkIndex": 0,
+        "chunkText": "Lunar Jade Bracelet 采用温润色系设计，适合日常搭配与节日送礼。整体风格简洁优雅，适配多种穿搭场景。"
+      },
+      {
+        "id": "pkd-chunk-kg-ljb-care",
+        "knowledgeId": "pkd-kg-ljb-care",
+        "chunkIndex": 0,
+        "chunkText": "佩戴后建议用软布擦拭后收纳，避免与硬物摩擦，可延长镀层与光泽寿命。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-size",
+        "knowledgeId": "pkd-kg-cgb-size",
+        "chunkIndex": 0,
+        "chunkText": "链长约 16cm+3cm 延长链，可满足多数手围需求。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-shipping",
+        "knowledgeId": "pkd-kg-cgb-shipping",
+        "chunkIndex": 0,
+        "chunkText": "通常 24-48 小时发货，国际线路平均 5-7 个工作日送达。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-return",
+        "knowledgeId": "pkd-kg-cgb-return",
+        "chunkIndex": 0,
+        "chunkText": "支持平台规则内退换货，建议签收后尽快检查商品状态。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-material",
+        "knowledgeId": "pkd-kg-cgb-material",
+        "chunkIndex": 0,
+        "chunkText": "采用不锈钢基材与环保电镀层，日常佩戴不易褪色，建议避免海水和高浓度清洁剂。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-gift",
+        "knowledgeId": "pkd-kg-cgb-gift",
+        "chunkIndex": 0,
+        "chunkText": "四叶草寓意幸运，适合作为毕业、生日和纪念日礼物。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-faq",
+        "knowledgeId": "pkd-kg-cgb-faq",
+        "chunkIndex": 0,
+        "chunkText": "如担心过敏可先短时佩戴观察，若皮肤敏感建议减少与汗液长时间接触。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-desc",
+        "knowledgeId": "pkd-kg-cgb-desc",
+        "chunkIndex": 0,
+        "chunkText": "Clover Glow Bracelet 以四叶草元素为设计核心，适合通勤与约会场景，整体观感清新。"
+      },
+      {
+        "id": "pkd-chunk-kg-cgb-care",
+        "knowledgeId": "pkd-kg-cgb-care",
+        "chunkIndex": 0,
+        "chunkText": "建议避免洗澡和运动时佩戴，收纳前擦干保持干燥。"
+      }
+    ]
+  },
+  "dashboardBefore": {
+    "statsStatus": 400,
+    "statsBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:08:19.487Z",
+      "path": "/api/v1/auto-reply/stats",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "trendStatus": 400,
+    "trendBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:08:19.491Z",
+      "path": "/api/v1/auto-reply/trend",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "intentStatus": 200,
+    "intentBody": [
+      {
+        "intent": "HUMAN_AGENT",
+        "count": 29
+      },
+      {
+        "intent": "PRODUCT_KNOWLEDGE",
+        "count": 22
+      },
+      {
+        "intent": "ORDER_QUERY",
+        "count": 10
+      }
+    ],
+    "logsStatus": 400,
+    "logsBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:08:19.493Z",
+      "path": "/api/v1/auto-reply/logs?limit=20&page=1",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "errorStatus": 400,
+    "errorBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:08:19.494Z",
+      "path": "/api/v1/auto-reply/error-stats?limit=12",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "topQStatus": 200,
+    "topQBody": [
+      {
+        "question": "这个手链适合送礼吗",
+        "count": 11
+      },
+      {
+        "question": "TK10001",
+        "count": 7
+      },
+      {
+        "question": "这个会不会掉色",
+        "count": 7
+      },
+      {
+        "question": "这个可以刻字吗",
+        "count": 2
+      },
+      {
+        "question": "那多久到",
+        "count": 1
+      },
+      {
+        "question": "请帮我查一下订单进度",
+        "count": 1
+      },
+      {
+        "question": "请帮我查询订单 TK10001 的物流",
+        "count": 1
+      },
+      {
+        "question": "这款项链是什么材质？",
+        "count": 1
+      }
+    ],
+    "pageStatus": 200
+  },
+  "dashboardAfter": {
+    "statsStatus": 400,
+    "statsBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:09:01.832Z",
+      "path": "/api/v1/auto-reply/stats",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "trendStatus": 400,
+    "trendBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:09:01.833Z",
+      "path": "/api/v1/auto-reply/trend",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "intentStatus": 200,
+    "intentBody": [
+      {
+        "intent": "HUMAN_AGENT",
+        "count": 32
+      },
+      {
+        "intent": "PRODUCT_KNOWLEDGE",
+        "count": 29
+      },
+      {
+        "intent": "ORDER_QUERY",
+        "count": 12
+      }
+    ],
+    "logsStatus": 400,
+    "logsBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:09:01.834Z",
+      "path": "/api/v1/auto-reply/logs?limit=20&page=1",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "errorStatus": 400,
+    "errorBody": {
+      "statusCode": 400,
+      "timestamp": "2026-03-14T04:09:01.836Z",
+      "path": "/api/v1/auto-reply/error-stats?limit=12",
+      "method": "GET",
+      "message": "Validation failed (numeric string is expected)",
+      "error": "BadRequestException",
+      "details": {
+        "message": "Validation failed (numeric string is expected)",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    "topQStatus": 200,
+    "topQBody": [
+      {
+        "question": "这个手链适合送礼吗",
+        "count": 15
+      },
+      {
+        "question": "这个会不会掉色",
+        "count": 9
+      },
+      {
+        "question": "TK10001",
+        "count": 8
+      },
+      {
+        "question": "我的订单到哪里了",
+        "count": 2
+      },
+      {
+        "question": "那多久到",
+        "count": 2
+      },
+      {
+        "question": "这个可以刻字吗",
+        "count": 2
+      },
+      {
+        "question": "请帮我查一下订单进度",
+        "count": 1
+      },
+      {
+        "question": "请帮我查询订单 TK10001 的物流",
+        "count": 1
+      }
+    ],
+    "pageStatus": 200
+  }
+}

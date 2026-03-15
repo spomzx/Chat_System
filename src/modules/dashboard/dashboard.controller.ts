@@ -20,6 +20,23 @@ import {
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
+  private normalizeTimeRange(
+    value?: string,
+  ): 'today' | 'week' | 'month' | 'year' {
+    const normalized = String(value || '')
+      .trim()
+      .toLowerCase();
+    if (
+      normalized === 'today' ||
+      normalized === 'week' ||
+      normalized === 'month' ||
+      normalized === 'year'
+    ) {
+      return normalized;
+    }
+    return 'week';
+  }
+
   @Get('stats')
   @ApiOperation({
     summary: '获取仪表板统计数据',
@@ -35,9 +52,11 @@ export class DashboardController {
   @ApiResponse({ status: 401, description: '未授权' })
   @ApiResponse({ status: 403, description: '权限不足' })
   async getDashboardStats(
-    @Query('timeRange') timeRange: 'today' | 'week' | 'month' | 'year' = 'week',
+    @Query('timeRange') timeRange?: string,
   ): Promise<DashboardStats> {
-    return this.dashboardService.getDashboardStats(timeRange);
+    return this.dashboardService.getDashboardStats(
+      this.normalizeTimeRange(timeRange),
+    );
   }
 
   @Get('conversation/:id/analytics')

@@ -11,11 +11,12 @@ import {
   Query,
   Request,
   UseGuards,
+  VERSION_NEUTRAL,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AutoReplyService } from './auto-reply.service';
 
-@Controller('auto-reply')
+@Controller({ path: 'auto-reply', version: VERSION_NEUTRAL })
 @UseGuards(JwtAuthGuard)
 export class AutoReplyController {
   constructor(private readonly autoReplyService: AutoReplyService) {}

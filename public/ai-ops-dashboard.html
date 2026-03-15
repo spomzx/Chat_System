@@ -21,6 +21,7 @@
     .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #fafbff; }
     .stat .k { font-size: 12px; color: #6b7280; }
     .stat .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .stat .s { margin-top: 6px; font-size: 12px; color: #6b7280; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
     .chart-wrap { height: 280px; }
@@ -31,12 +32,17 @@
     table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1100px; }
     th, td { padding: 8px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }
     th { background: #fafbff; color: #6b7280; font-weight: 600; }
+    .compact-table table { min-width: 100%; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     .pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
     .pill.ok { background: #e8f5e9; color: #2e7d32; }
     .pill.no { background: #fee2e2; color: #b91c1c; }
     .error-list, .question-list { margin: 0; padding-left: 18px; }
     .error-list li, .question-list li { margin: 6px 0; font-size: 13px; }
+    .hint-list { margin: 0; padding-left: 18px; }
+    .hint-list li { margin: 10px 0; font-size: 13px; }
+    .hint-list strong { display: inline-block; margin-right: 6px; }
+    .empty { color: #9ca3af; text-align: center; padding: 12px 0; font-size: 13px; }
     .msg { font-size: 12px; min-height: 16px; color: #ef4444; }
     @media (max-width: 980px) {
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
@@ -78,6 +84,67 @@
         <div class="card-head"><div class="card-title">Intent 分布（Top）</div></div>
         <div class="card-body">
           <div class="chart-wrap"><canvas id="intentChart"></canvas></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-head"><div class="card-title">Feedback Summary</div></div>
+        <div class="card-body">
+          <div id="feedbackSummary" class="stats"></div>
+          <div class="chart-wrap" style="height:220px;margin-top:12px;"><canvas id="feedbackTrendChart"></canvas></div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="card-head"><div class="card-title">Top Bad Intents</div></div>
+        <div class="card-body">
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>intent</th>
+                  <th>badScore</th>
+                  <th>thumbsDown</th>
+                  <th>takeover</th>
+                  <th>corrected</th>
+                  <th>edited</th>
+                </tr>
+              </thead>
+              <tbody id="badIntentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-head"><div class="card-title">Top Bad Questions</div></div>
+        <div class="card-body">
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>query</th>
+                  <th>intent</th>
+                  <th>count</th>
+                  <th>thumbsDown</th>
+                  <th>takeover</th>
+                  <th>corrected</th>
+                  <th>edited</th>
+                </tr>
+              </thead>
+              <tbody id="badQuestionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><div class="card-title">Knowledge Hints</div></div>
+        <div class="card-body">
+          <ul id="knowledgeHints" class="hint-list"></ul>
         </div>
       </article>
     </section>
@@ -137,6 +204,7 @@
 
     let trendChart;
     let intentChart;
+  let feedbackTrendChart;
 
     function authHeaders() {
       const token = localStorage.getItem('access_token');
@@ -196,6 +264,10 @@
       document.getElementById('successRateSub').textContent = `${sent} / ${allowCount}`;
     }
 
+    function formatRate(value) {
+      return `${(Number(value || 0) * 100).toFixed(1)}%`;
+    }
+
     function renderTrend(trend) {
       const labels = trend.map((x) => x.hour);
       const data = trend.map((x) => Number(x.sent || 0));
@@ -251,6 +323,106 @@
       });
     }
 
+    function renderFeedbackSummary(summary) {
+      const items = [
+        ['Adoption Rate', formatRate(summary.adoptionRate), `${summary.adoptedCount || 0} adopted`],
+        ['Edited Rate', formatRate(summary.editedRate), `${summary.editedCount || 0} edited`],
+        ['Thumbs Down Rate', formatRate(summary.thumbsDownRate), `${summary.thumbsDownCount || 0} down / ${summary.thumbsUpCount || 0} up`],
+        ['Human Takeover Rate', formatRate(summary.humanTakeoverRate), `${summary.humanTakeoverCount || 0} takeover`],
+        ['Corrected Rate', formatRate(summary.correctedRate), `${summary.correctedCount || 0} corrected`],
+      ];
+
+      document.getElementById('feedbackSummary').innerHTML = items
+        .map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`)
+        .join('');
+    }
+
+    function renderFeedbackTrend(items) {
+      const labels = items.map((x) => x.bucket);
+      const adopted = items.map((x) => Number(x.adopted || 0));
+      const edited = items.map((x) => Number(x.edited || 0));
+      const thumbsDown = items.map((x) => Number(x.thumbs_down || 0));
+      const takeover = items.map((x) => Number(x.human_takeover || 0));
+      const corrected = items.map((x) => Number(x.corrected || 0));
+
+      if (feedbackTrendChart) feedbackTrendChart.destroy();
+      feedbackTrendChart = new Chart(document.getElementById('feedbackTrendChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'adopted', data: adopted, borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', tension: 0.25, fill: false },
+            { label: 'edited', data: edited, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', tension: 0.25, fill: false },
+            { label: 'thumbs_down', data: thumbsDown, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', tension: 0.25, fill: false },
+            { label: 'human_takeover', data: takeover, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.1)', tension: 0.25, fill: false },
+            { label: 'corrected', data: corrected, borderColor: '#0891b2', backgroundColor: 'rgba(8,145,178,0.1)', tension: 0.25, fill: false },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+          },
+        },
+      });
+    }
+
+    function renderBadIntents(items) {
+      const body = document.getElementById('badIntentsBody');
+      if (!Array.isArray(items) || items.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
+        return;
+      }
+
+      body.innerHTML = items.map((item) => `
+        <tr>
+          <td>${item.intent || 'UNKNOWN'}</td>
+          <td>${Number(item.badScore || 0).toFixed(2)}</td>
+          <td>${item.thumbsDownCount || 0}</td>
+          <td>${item.humanTakeoverCount || 0}</td>
+          <td>${item.correctedCount || 0}</td>
+          <td>${item.editedCount || 0}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBadQuestions(items) {
+      const body = document.getElementById('badQuestionsBody');
+      if (!Array.isArray(items) || items.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="empty">暂无数据</td></tr>';
+        return;
+      }
+
+      body.innerHTML = items.map((item) => `
+        <tr>
+          <td>${truncate(item.query, 34)}</td>
+          <td>${item.intent || 'UNKNOWN'}</td>
+          <td>${item.count || 0}</td>
+          <td>${item.thumbsDownCount || 0}</td>
+          <td>${item.humanTakeoverCount || 0}</td>
+          <td>${item.correctedCount || 0}</td>
+          <td>${item.editedCount || 0}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderKnowledgeHints(items) {
+      const box = document.getElementById('knowledgeHints');
+      if (!Array.isArray(items) || items.length === 0) {
+        box.innerHTML = '<li>暂无建议</li>';
+        return;
+      }
+
+      box.innerHTML = items.map((item) => `
+        <li>
+          <strong>${item.intent || 'UNKNOWN'}</strong>${truncate(item.query, 42)}<br />
+          ${item.suggestedAction}<br />
+          <span style="color:#6b7280;">${item.reason}</span>
+        </li>
+      `).join('');
+    }
+
     function renderLogs(items) {
       const body = document.getElementById('logBody');
       if (!Array.isArray(items) || items.length === 0) {
@@ -295,23 +467,45 @@
         .join('');
     }
 
+    function takeSettled(results, index, fallback) {
+      const item = results[index];
+      return item && item.status === 'fulfilled' ? item.value : fallback;
+    }
+
     async function refreshAll() {
       setMsg('');
-      const [stats, trend, intents, logs, errors, questions] = await Promise.all([
+      const results = await Promise.allSettled([
         req('/api/v1/auto-reply/stats'),
         req('/api/v1/auto-reply/trend'),
         req('/api/v1/ai-router/intent-stats?limit=8'),
         req('/api/v1/auto-reply/logs?limit=20&page=1'),
         req('/api/v1/auto-reply/error-stats?limit=12'),
         req('/api/v1/ai-router/top-questions?limit=8&recent=500'),
+        req('/api/v1/ai-feedback/analytics/summary'),
+        req('/api/v1/ai-feedback/analytics/trend?granularity=day&days=7'),
+        req('/api/v1/ai-feedback/analytics/bad-intents?limit=8'),
+        req('/api/v1/ai-feedback/analytics/bad-questions?limit=8'),
+        req('/api/v1/ai-feedback/analytics/knowledge-hints?limit=8'),
       ]);
 
-      renderStats(stats || {});
-      renderTrend(Array.isArray(trend) ? trend : []);
-      renderIntentStats(Array.isArray(intents) ? intents : []);
-      renderLogs(logs?.items || []);
-      renderErrorStats(Array.isArray(errors) ? errors : []);
-      renderTopQuestions(Array.isArray(questions) ? questions : []);
+      const errors = results
+        .filter((item) => item.status === 'rejected')
+        .map((item) => item.reason?.message || String(item.reason || ''))
+        .filter((item) => Boolean(item));
+
+      renderStats(takeSettled(results, 0, {}));
+      renderTrend(Array.isArray(takeSettled(results, 1, [])) ? takeSettled(results, 1, []) : []);
+      renderIntentStats(Array.isArray(takeSettled(results, 2, [])) ? takeSettled(results, 2, []) : []);
+      renderLogs(takeSettled(results, 3, { items: [] })?.items || []);
+      renderErrorStats(Array.isArray(takeSettled(results, 4, [])) ? takeSettled(results, 4, []) : []);
+      renderTopQuestions(Array.isArray(takeSettled(results, 5, [])) ? takeSettled(results, 5, []) : []);
+      renderFeedbackSummary(takeSettled(results, 6, {}));
+      renderFeedbackTrend(Array.isArray(takeSettled(results, 7, [])) ? takeSettled(results, 7, []) : []);
+      renderBadIntents(Array.isArray(takeSettled(results, 8, [])) ? takeSettled(results, 8, []) : []);
+      renderBadQuestions(Array.isArray(takeSettled(results, 9, [])) ? takeSettled(results, 9, []) : []);
+      renderKnowledgeHints(Array.isArray(takeSettled(results, 10, [])) ? takeSettled(results, 10, []) : []);
+
+      setMsg(errors.join(' | '));
     }
 
     document.getElementById('btnRefresh').addEventListener('click', async () => {
