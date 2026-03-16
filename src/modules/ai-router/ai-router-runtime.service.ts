@@ -11,6 +11,9 @@ import { ConversationContext } from '../conversation-context/interfaces/conversa
 import { AiRouterService } from './ai-router.service';
 import { AiRouterLog } from './entities/ai-router-log.entity';
 import { AiRouterResult } from './interfaces/ai-router-result.interface';
+import { SafetyService } from '../safety/safety.service';
+import { SafetyDecision } from '../safety/enums/safety-decision.enum';
+import { SuggestionType } from '../ai-reply/enums/suggestion-type.enum';
 
 @Injectable()
 export class AiRouterRuntimeService {
@@ -23,6 +26,7 @@ export class AiRouterRuntimeService {
     private readonly autoReplyService: AutoReplyService,
     private readonly websocketGatewayService: WebSocketGatewayService,
     private readonly conversationContextService: ConversationContextService,
+    private readonly safetyService: SafetyService,
     @InjectRepository(Message)
     private readonly messageRepository: Repository<Message>,
     @InjectRepository(AiRouterLog)
@@ -93,14 +97,39 @@ export class AiRouterRuntimeService {
         languageCode: message.originalLanguage,
       }, context);
 
-      await this.persistSuccess(message, result, context);
-      await this.pushWebsocketEvent(message, result);
+      // ── Safety Layer ─────────────────────────────────────────────────────
+      const safetyResult = await this.safetyService.evaluate(
+        translatedMessageZh,
+        result,
+        { conversationId: message.conversationId, messageId: message.id },
+      );
+
+      // Safety 覆写 routerResult（不可变，构建新对象）
+      const finalResult: AiRouterResult = this.applySafetyDecision(result, safetyResult.decision);
+      // ────────────────────────────────────────────────────────────────────────
+
+      await this.persistSuccess(message, finalResult, context, safetyResult);
+      await this.pushWebsocketEvent(message, finalResult, safetyResult);
+
+      // suggestion: HUMAN_REQUIRED 时强制使用 HUMAN_HANDOFF_REPLY
       const suggestion = await this.aiReplySuggestionService.generateForRouteResult(
         message.id,
-        result,
+        finalResult,
         context,
       );
-      await this.autoReplyService.tryAutoReply(message, result, suggestion);
+
+      // autoReply: HUMAN_REQUIRED / SUGGEST_ONLY / AUTO_REPLY_BLOCKED 时不允许自动发
+      if (
+        safetyResult.decision === SafetyDecision.HUMAN_REQUIRED ||
+        safetyResult.decision === SafetyDecision.SUGGEST_ONLY ||
+        safetyResult.decision === SafetyDecision.AUTO_REPLY_BLOCKED
+      ) {
+        this.logger.log(
+          `AutoReply blocked by Safety Layer (decision=${safetyResult.decision}) for message ${message.id}`,
+        );
+      } else {
+        await this.autoReplyService.tryAutoReply(message, finalResult, suggestion);
+      }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       this.logger.error(
@@ -112,7 +141,12 @@ export class AiRouterRuntimeService {
     }
   }
 
-  private async persistSuccess(message: Message, result: AiRouterResult, context?: ConversationContext): Promise<void> {
+  private async persistSuccess(
+    message: Message,
+    result: AiRouterResult,
+    context?: ConversationContext,
+    safetyResult?: import('../safety/interfaces/safety-result.interface').SafetyResult,
+  ): Promise<void> {
     await this.aiRouterLogRepository.save(
       this.aiRouterLogRepository.create({
         messageId: message.id,
@@ -137,6 +171,15 @@ export class AiRouterRuntimeService {
       fallbackToHuman: result.fallbackToHuman,
       reason: result.reason,
       toolResultSummary: this.buildToolResultSummary(result),
+      safety: safetyResult
+        ? {
+            decision: safetyResult.decision,
+            ruleType: safetyResult.ruleType,
+            matchedKeywords: safetyResult.matchedKeywords,
+            reason: safetyResult.reason,
+            riskLevel: safetyResult.riskLevel,
+          }
+        : null,
       processedAt: new Date().toISOString(),
     };
 
@@ -177,7 +220,11 @@ export class AiRouterRuntimeService {
     this.logger.log(`AI Router failure persisted for message ${message.id}`);
   }
 
-  private async pushWebsocketEvent(message: Message, result: AiRouterResult): Promise<void> {
+  private async pushWebsocketEvent(
+    message: Message,
+    result: AiRouterResult,
+    safetyResult?: import('../safety/interfaces/safety-result.interface').SafetyResult,
+  ): Promise<void> {
     const payload = {
       messageId: message.id,
       conversationId: message.conversationId,
@@ -187,6 +234,13 @@ export class AiRouterRuntimeService {
       fallbackToHuman: result.fallbackToHuman,
       reason: result.reason,
       toolResultSummary: this.buildToolResultSummary(result),
+      safety: safetyResult
+        ? {
+            decision: safetyResult.decision,
+            ruleType: safetyResult.ruleType,
+            reason: safetyResult.reason,
+          }
+        : null,
     };
 
     this.websocketGatewayService.sendToConversation(
@@ -240,5 +294,42 @@ export class AiRouterRuntimeService {
     } catch {
       return undefined;
     }
+  }
+
+  /**
+   * 根据 SafetyDecision 覆盖 routerResult 字段。
+   * Safety 优先级高于 Router。
+   */
+  private applySafetyDecision(
+    routerResult: AiRouterResult,
+    decision: SafetyDecision,
+  ): AiRouterResult {
+    if (decision === SafetyDecision.SAFE) {
+      return routerResult;
+    }
+
+    if (decision === SafetyDecision.HUMAN_REQUIRED) {
+      return {
+        ...routerResult,
+        fallbackToHuman: true,
+        reason: `${routerResult.reason}; Safety: HUMAN_REQUIRED`,
+        toolName: undefined,
+        toolResult: undefined,
+        // 强制 routeTarget 覆盖为 HUMAN_AGENT（保持类型兼容）
+        routeTarget: 'HUMAN_AGENT' as AiRouterResult['routeTarget'],
+      };
+    }
+
+    if (
+      decision === SafetyDecision.SUGGEST_ONLY ||
+      decision === SafetyDecision.AUTO_REPLY_BLOCKED
+    ) {
+      return {
+        ...routerResult,
+        reason: `${routerResult.reason}; Safety: ${decision}`,
+      };
+    }
+
+    return routerResult;
   }
 }

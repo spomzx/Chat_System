@@ -131,6 +131,28 @@
       .replaceAll("'", '&#039;');
   }
 
+  // ── Safety Badge ────────────────────────────────────────────────────────────
+  const SAFETY_BADGE_COLORS = {
+    HUMAN_REQUIRED: '#c0392b',
+    SUGGEST_ONLY: '#e67e22',
+    AUTO_REPLY_BLOCKED: '#8e44ad',
+    SAFE: '#27ae60',
+  };
+
+  function buildSafetyBadge(msg) {
+    if (!msg || msg.type === 'OUT') return '';
+    const safety = msg.rawPayload?.aiRouter?.safety;
+    if (!safety || safety.decision === 'SAFE') return '';
+    const decision = safety.decision || '';
+    const ruleType = safety.ruleType || '';
+    const color = SAFETY_BADGE_COLORS[decision] || '#7f8c8d';
+    const label = decision.replace('_', ' ');
+    return `<div class="safety-badge" style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:3px;background:${color};color:#fff;font-size:11px;font-weight:600;">
+      ⚠ Safety: ${escapeHtml(label)}${ruleType ? ' · ' + escapeHtml(ruleType) : ''}
+    </div>`;
+  }
+  // ───────────────────────────────────────────────────────────────────────────
+
   function showQuickNotice(text) {
     if (!text) return;
     const node = document.createElement('div');
@@ -558,6 +580,7 @@
           </div>
           <div class="msg-text">${text}</div>
           ${translationsHtml}
+          ${buildSafetyBadge(m)}
           <div class="msg-meta">
             <span>${time}</span>
             ${statusText ? `<span class="msg-status ${statusClass}">${statusText}</span>` : ''}

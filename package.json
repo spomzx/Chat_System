@@ -34,6 +34,7 @@
     "schema:sync": "typeorm-ts-node-commonjs schema:sync -d ./typeorm.config.ts",
     "schema:drop": "typeorm-ts-node-commonjs schema:drop -d ./typeorm.config.ts",
     "test:ai-pipeline": "node scripts/test-ai-pipeline.js",
+    "test:safety": "node scripts/test-safety-mainline.mjs",
     "verify:order": "powershell -ExecutionPolicy Bypass -File ./scripts/verify-order-api.ps1"
   },
   "dependencies": {

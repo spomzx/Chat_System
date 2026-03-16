@@ -18,6 +18,7 @@ import { ChatDomainModule } from './modules/chat-domain/chat-domain.module';
 import { AiModule } from './ai/ai.module';
 import { AiRouterModule } from './modules/ai-router/ai-router.module';
 import { AiFeedbackModule } from './modules/ai-feedback/ai-feedback.module';
+import { SafetyModule } from './modules/safety/safety.module';
 
 export type AppFeatureModule = Type<unknown> | DynamicModule;
 
@@ -31,6 +32,7 @@ export const CORE_MODULES: AppFeatureModule[] = [
   AiModule,
   AiRouterModule,
   AiFeedbackModule,
+  SafetyModule,
   HealthModule,
   EventsModule,
   // Runtime support services (analytics/logging services) stay available.

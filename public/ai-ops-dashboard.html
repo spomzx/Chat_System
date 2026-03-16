@@ -196,6 +196,42 @@
     </section>
 
     <div id="msg" class="msg"></div>
+    <!-- ▼ Safety Overview ─────────────────────────────────────────────────── -->
+    <section class="card" id="safetySection">
+      <div class="card-head">
+        <div class="card-title">⚠ Safety Overview</div>
+        <div class="toolbar">
+          <button id="btnRefreshSafety" class="btn" type="button">刷新</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="safetyStats" class="stats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Top Rule Types</div>
+            <ul id="safetyTopRules" style="margin:0;padding-left:18px;font-size:13px;"></ul>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">最近 Safety Logs（10条）</div>
+            <div class="table-wrap compact-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>决策</th>
+                    <th>规则</th>
+                    <th>关键词</th>
+                    <th>原文摘要</th>
+                  </tr>
+                </thead>
+                <tbody id="safetyLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ▲ Safety Overview ─────────────────────────────────────────────────── -->
   </main>
 
   <script>
@@ -505,6 +541,11 @@
       renderBadQuestions(Array.isArray(takeSettled(results, 9, [])) ? takeSettled(results, 9, []) : []);
       renderKnowledgeHints(Array.isArray(takeSettled(results, 10, [])) ? takeSettled(results, 10, []) : []);
 
+      // Safety Overview
+      try {
+        await refreshSafety();
+      } catch (_) { /* non-fatal */ }
+
       setMsg(errors.join(' | '));
     }
 
@@ -513,6 +554,68 @@
         await refreshAll();
       } catch (error) {
         setMsg(String(error.message || error));
+
+          // ── Safety helpers ────────────────────────────────────────────────────
+          const SAFETY_COLORS = {
+            HUMAN_REQUIRED: '#c0392b',
+            SUGGEST_ONLY: '#e67e22',
+            AUTO_REPLY_BLOCKED: '#8e44ad',
+            SAFE: '#27ae60',
+          };
+
+          function renderSafetyStats(data) {
+            const items = [
+              ['Total Safety Checks', data.total || 0, ''],
+              ['HUMAN_REQUIRED', data.humanRequired || 0, '#c0392b'],
+              ['SUGGEST_ONLY', data.suggestOnly || 0, '#e67e22'],
+              ['AUTO_REPLY_BLOCKED', data.autoReplyBlocked || 0, '#8e44ad'],
+              ['SAFE', data.safe || 0, '#27ae60'],
+            ];
+            document.getElementById('safetyStats').innerHTML = items
+              .map(([k, v, c]) => `<div class="stat"><div class="k">${k}</div><div class="v" style="${c ? 'color:' + c : ''}">${v}</div></div>`)
+              .join('');
+          }
+
+          function renderSafetyTopRules(items) {
+            const box = document.getElementById('safetyTopRules');
+            if (!Array.isArray(items) || items.length === 0) {
+              box.innerHTML = '<li>暂无数据</li>'; return;
+            }
+            box.innerHTML = items.map((x) => `<li><strong>${x.ruleType}</strong>: ${x.count} 次</li>`).join('');
+          }
+
+          function renderSafetyLogs(items) {
+            const body = document.getElementById('safetyLogBody');
+            if (!Array.isArray(items) || items.length === 0) {
+              body.innerHTML = '<tr><td colspan="5" class="empty">暂无数据</td></tr>'; return;
+            }
+            body.innerHTML = items.slice(0, 10).map((it) => {
+              const color = SAFETY_COLORS[it.safetyDecision] || '#333';
+              return `<tr>
+                <td class="mono" style="white-space:nowrap">${it.createdAt ? new Date(it.createdAt).toLocaleTimeString('zh-CN') : ''}</td>
+                <td><span style="color:${color};font-weight:600">${it.safetyDecision || ''}</span></td>
+                <td>${it.ruleType || ''}</td>
+                <td>${it.matchedKeywords ? truncate(it.matchedKeywords, 20) : ''}</td>
+                <td>${it.rawText ? truncate(it.rawText, 30) : ''}</td>
+              </tr>`;
+            }).join('');
+          }
+
+          async function refreshSafety() {
+            const [stats, logs, topRules] = await Promise.all([
+              req('/api/v1/safety/stats').catch(() => ({})),
+              req('/api/v1/safety/logs?limit=10').catch(() => []),
+              req('/api/v1/safety/top-rules').catch(() => []),
+            ]);
+            renderSafetyStats(stats || {});
+            renderSafetyLogs(Array.isArray(logs) ? logs : []);
+            renderSafetyTopRules(Array.isArray(topRules) ? topRules : []);
+          }
+
+          document.getElementById('btnRefreshSafety').addEventListener('click', async () => {
+            try { await refreshSafety(); } catch (e) { setMsg(String(e.message || e)); }
+          });
+          // ──────────────────────────────────────────────────────────────────────
       }
     });
 

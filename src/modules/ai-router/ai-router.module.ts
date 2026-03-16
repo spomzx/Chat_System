@@ -4,6 +4,7 @@ import { ProductKnowledgeModule } from '../product-knowledge/product-knowledge.m
 import { OrderModule } from '../order/order.module';
 import { AiReplyModule } from '../ai-reply/ai-reply.module';
 import { AutoReplyEngineModule } from '../auto-reply/auto-reply.module';
+import { SafetyModule } from '../safety/safety.module';
 import { Message } from '../message/message.entity';
 import { WebSocketModule } from '../websocket/websocket.module';
 import { ConversationContextModule } from '../conversation-context/conversation-context.module';
@@ -23,6 +24,7 @@ import { OrderLookupTool } from './tools/order-lookup.tool';
     OrderModule,
     AiReplyModule,
     AutoReplyEngineModule,
+    SafetyModule,
     WebSocketModule,
     ConversationContextModule,
   ],
